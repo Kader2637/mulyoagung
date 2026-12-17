@@ -798,7 +798,6 @@ export function VillageMap({
                   >
                     <Tooltip
                       direction="top"
-                      offset={[0, -18]}
                       opacity={1}
                       interactive
                     >

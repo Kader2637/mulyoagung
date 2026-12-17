@@ -6,6 +6,8 @@ import { ImagePlus, Loader2, Upload, X } from "lucide-react";
 import { Input, Label } from "@/components/ui/input";
 import { SafeImage } from "@/components/ui/safe-image";
 
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
+
 export function ImageUploadField({
   label = "Foto / Gambar",
   value,
@@ -23,6 +25,11 @@ export function ImageUploadField({
     const file = e.target.files?.[0];
     e.currentTarget.value = "";
     if (!file) return;
+    if (file.size > MAX_FILE_SIZE) {
+      toast.error("Ukuran gambar maksimal 4 MB");
+      return;
+    }
+
     setUploading(true);
     try {
       const fd = new FormData();
@@ -151,7 +158,7 @@ export function ImageUploadField({
             )}
           </div>
           <p className="text-xs text-[#7B887F]">
-            JPG, PNG, atau WEBP · Maksimal 5 MB
+            JPG, PNG, atau WEBP · Maksimal 4 MB
           </p>
         </div>
       )}

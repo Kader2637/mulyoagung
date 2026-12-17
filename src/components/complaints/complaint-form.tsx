@@ -47,8 +47,8 @@ export function ComplaintForm({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Ukuran foto maksimal 5 MB");
+    if (file.size > 4 * 1024 * 1024) {
+      toast.error("Ukuran foto maksimal 4 MB");
       return;
     }
 
@@ -274,7 +274,7 @@ export function ComplaintForm({
 
       {/* Photo Upload */}
       <div className="space-y-2">
-        <Label>Foto Bukti (Opsional, JPG/PNG/WEBP maks. 5 MB)</Label>
+        <Label>Foto Bukti (Opsional, JPG/PNG/WEBP maks. 4 MB)</Label>
         {form.photoUrl ? (
           <div className="relative inline-block rounded-2xl overflow-hidden border border-[#E6ECE7]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -303,7 +303,7 @@ export function ComplaintForm({
               {uploading ? "Mengunggah foto..." : "Klik untuk unggah foto bukti"}
             </span>
             <span className="text-xs text-[#7B887F] mt-0.5">
-              Format JPG, PNG, atau WEBP (maksimal 5 MB)
+              Format JPG, PNG, atau WEBP (maksimal 4 MB)
             </span>
             <input
               type="file"

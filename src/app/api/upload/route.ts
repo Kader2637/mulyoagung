@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
+import { put } from "@vercel/blob";
 import crypto from "crypto";
 import { requireRoleFeatureSession, requireStaffSession } from "@/lib/auth";
 
@@ -11,7 +10,7 @@ const ALLOWED_TYPES: Record<string, string> = {
   "image/webp": ".webp",
 };
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
 
 export async function POST(request: Request) {
   try {
@@ -42,31 +41,29 @@ export async function POST(request: Request) {
 
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
-        { error: "Ukuran file maksimal 5 MB" },
+        { error: "Ukuran file maksimal 4 MB" },
         { status: 400 }
       );
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    const uploadDir = path.join(process.cwd(), "public", "uploads");
-    await mkdir(uploadDir, { recursive: true });
-
     const filename = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
-    const filepath = path.join(uploadDir, filename);
-
-    await writeFile(filepath, buffer);
+    const blob = await put(`uploads/${filename}`, file, {
+      access: "public",
+      contentType: file.type,
+    });
 
     return NextResponse.json({
-      url: `/uploads/${filename}`,
+      url: blob.url,
       filename,
       size: file.size,
     });
   } catch (error) {
     console.error("Upload error:", error);
     return NextResponse.json(
-      { error: "Gagal mengunggah berkas" },
+      {
+        error:
+          "Gagal menyimpan gambar. Pastikan Blob store terhubung ke project Vercel untuk environment Production.",
+      },
       { status: 500 }
     );
   }
