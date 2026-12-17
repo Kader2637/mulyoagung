@@ -6,6 +6,7 @@ if (
   npx prisma migrate deploy &&
   npx prisma migrate status &&
   npx prisma generate
+  npm run db:seed
 ); then
   npx vercel --prod
 fi
