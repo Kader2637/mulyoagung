@@ -32,20 +32,27 @@ export default async function DaftarPage({
     );
   }
 
-  const profile = await prisma.villageProfile.findFirst({
-    select: { villageName: true },
-  });
+  const [profile, categories] = await Promise.all([
+    prisma.villageProfile.findFirst({ select: { villageName: true } }),
+    prisma.umkmCategory.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
   return (
     <PublicAuthLayout
+      variant="register"
       villageName={profile?.villageName}
-      eyebrow="Akun warga"
-      title="Buat akun baru"
-      description="Daftar untuk menggunakan layanan masyarakat. Akun akan langsung aktif setelah berhasil dibuat."
+      panelTitle="Ruang tumbuh untuk warga dan usaha lokal."
+      panelDescription="Buat akun warga untuk mengakses layanan, atau daftarkan UMKM agar usaha lokal dapat dikenal lebih luas."
+      eyebrow="Mulai bergabung"
+      title="Daftarkan akun"
+      description="Lengkapi identitas dan pilih ruang yang sesuai. Admin Desa akan meninjau permohonan sebelum akun diaktifkan."
       icon={UserRoundPlus}
     >
       <div className="space-y-5">
-        <RegisterForm redirectTo={redirectTo} />
+        <RegisterForm redirectTo={redirectTo} categories={categories} />
         <p className="text-center text-sm text-[#7B887F]">
           Sudah memiliki akun?{" "}
           <Link

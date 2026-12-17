@@ -181,53 +181,89 @@ export function UmkmDashboard({
             })}
           </section>
 
-          <PortalBarChart
-            title="Status katalog produk"
-            description="Jumlah produk yang tersedia dan yang sedang tidak tersedia."
-            items={[
-              {
-                label: "Tersedia",
-                value: business.catalogItems.filter((item) => item.isAvailable).length,
-                color: "bg-emerald-600",
-              },
-              {
-                label: "Tidak tersedia",
-                value: business.catalogItems.filter((item) => !item.isAvailable).length,
-                color: "bg-amber-500",
-              },
-            ]}
-          />
+          <section className="grid gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(18rem,0.88fr)]">
+            <PortalBarChart
+              title="Ketersediaan produk"
+              description="Jumlah produk yang dapat dipesan dan yang sedang tidak tersedia."
+              items={[
+                {
+                  label: "Tersedia",
+                  value: business.catalogItems.filter((item) => item.isAvailable).length,
+                  color: "bg-emerald-600",
+                },
+                {
+                  label: "Tidak tersedia",
+                  value: business.catalogItems.filter((item) => !item.isAvailable).length,
+                  color: "bg-amber-500",
+                },
+              ]}
+            />
 
-          <section className="rounded-2xl border border-[#E6ECE7] bg-white p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#176B45]">
-                  Ringkasan usaha
+            <section className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white">
+              <div className="border-b border-[#EDF1EE] px-5 py-4 sm:px-6">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#8A5A24]">
+                  Profil etalase
                 </p>
-                <h2 className="mt-1 text-xl font-bold text-[#1B2921]">
-                  {business.name}
-                </h2>
-                <p className="mt-1 text-sm text-[#7B887F]">
-                  {business.ownerName} · {business.category.name}
+                <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+                  <h2 className="min-w-0 break-words text-lg font-bold text-[#1B2921]">
+                    {business.name}
+                  </h2>
+                  <span
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                      business.isActive
+                        ? "bg-[#EAF5EF] text-[#176B45]"
+                        : "bg-amber-50 text-amber-800"
+                    }`}
+                  >
+                    {business.isActive ? "Aktif" : "Tidak tampil"}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-[#7B887F]">
+                  {business.ownerName} <span className="mx-1">·</span>{" "}
+                  {business.category.name}
                 </p>
               </div>
-              <Button asChild variant="outline" className="rounded-xl">
-                <Link href="/umkm-panel/profil">
-                  Kelola profil usaha
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </div>
-            <div className="mt-5 grid gap-4 border-t border-[#EDF1EE] pt-5 sm:grid-cols-2">
-              <div className="flex items-start gap-2.5 text-sm text-[#58665D]">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#176B45]" />
-                <span>{business.location}</span>
+
+              <div className="flex flex-1 flex-col p-5 sm:p-6">
+                <p className="line-clamp-3 text-sm leading-6 text-[#58665D]">
+                  {business.description}
+                </p>
+                <div className="mt-5 grid gap-3 border-t border-[#EDF1EE] pt-4 sm:grid-cols-2">
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#176B45]" />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-[#8A9890]">
+                        Lokasi usaha
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-[#58665D]">
+                        {business.location}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <Store className="mt-0.5 h-4 w-4 shrink-0 text-[#8A5A24]" />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-[#8A9890]">
+                        Produk unggulan
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-[#58665D]">
+                        {business.products || "Belum dicantumkan"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="mt-5 w-full rounded-xl border-[#DCE7DE] text-[#34463A] hover:bg-[#F3F8F4]"
+                >
+                  <Link href="/umkm-panel/profil">
+                    Kelola profil usaha
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
               </div>
-              <div className="flex items-start gap-2.5 text-sm text-[#58665D]">
-                <Store className="mt-0.5 h-4 w-4 shrink-0 text-[#176B45]" />
-                <span>{business.products || "Produk belum dicantumkan"}</span>
-              </div>
-            </div>
+            </section>
           </section>
         </>
       )}

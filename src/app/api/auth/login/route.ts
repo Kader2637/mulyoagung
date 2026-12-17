@@ -32,7 +32,34 @@ export async function POST(request: Request) {
       include: { role: true },
     });
 
-    if (!user || !user.isActive) {
+    if (!user) {
+      return NextResponse.json(
+        { error: "Email atau kata sandi salah" },
+        { status: 401 }
+      );
+    }
+
+    if (user.registrationStatus === "PENDING") {
+      return NextResponse.json(
+        {
+          code: "REGISTRATION_PENDING",
+          error: "Pendaftaran Anda sedang menunggu persetujuan Admin Desa.",
+        },
+        { status: 403 }
+      );
+    }
+    if (user.registrationStatus === "REJECTED") {
+      return NextResponse.json(
+        {
+          code: "REGISTRATION_REJECTED",
+          error:
+            user.approvalNote ||
+            "Pendaftaran Anda belum disetujui. Silakan hubungi Admin Desa.",
+        },
+        { status: 403 }
+      );
+    }
+    if (!user.isActive) {
       return NextResponse.json(
         { error: "Email atau kata sandi salah" },
         { status: 401 }

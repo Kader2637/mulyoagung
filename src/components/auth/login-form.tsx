@@ -48,6 +48,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [registrationMessage, setRegistrationMessage] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,9 +61,18 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (
+          data.code === "REGISTRATION_PENDING" ||
+          data.code === "REGISTRATION_REJECTED"
+        ) {
+          setRegistrationMessage(data.error || "Status pendaftaran belum tersedia.");
+        } else {
+          setRegistrationMessage("");
+        }
         toast.error(data.error || "Gagal masuk");
         return;
       }
+      setRegistrationMessage("");
       toast.success(`Selamat datang, ${data.user.name}`);
       const destinations: Record<string, string> = {
         SUPERADMIN: "/superadmin",
@@ -82,7 +92,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email" className="text-sm font-semibold text-[#34463A]">
             Email akun
@@ -141,13 +151,23 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
         </Button>
       </form>
 
+      {registrationMessage && (
+        <div
+          role="status"
+          className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950"
+        >
+          {registrationMessage}
+        </div>
+      )}
+
+      {process.env.NODE_ENV !== "production" && (
       <div className="rounded-2xl border border-[#E4EBE5] bg-[#F7FAF7] p-4 sm:p-5">
         <div className="mb-3">
           <p className="text-sm font-semibold text-[#1B2921]">
-            Akun demo pengujian
+            Akses demo lokal
           </p>
           <p className="mt-1 text-xs text-[#7B887F]">
-            Pilih peran untuk mengisi akun secara otomatis.
+            Pilih profil untuk mengisi kredensial pengujian.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -180,6 +200,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
           })}
         </div>
       </div>
+      )}
     </div>
   );
 }

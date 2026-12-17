@@ -8,6 +8,7 @@ import { motion } from "framer-motion";
 import {
   BarChart3,
   CalendarDays,
+  ClipboardCheck,
   Compass,
   ExternalLink,
   FileText,
@@ -65,6 +66,7 @@ const ADMIN_GROUPS = [
     group: "Sistem",
     items: [
       { label: "Statistik", href: "/admin/statistik", icon: BarChart3, feature: "statistics" },
+      { label: "Persetujuan Akun", href: "/admin/pendaftaran", icon: ClipboardCheck, superadminOnly: true },
       { label: "Pengaturan", href: "/admin/pengaturan", icon: Settings, feature: "settings" },
       { label: "Akses Fitur", href: "/admin/akses-fitur", icon: Shield, superadminOnly: true },
     ],

@@ -31,8 +31,7 @@ export function PublicChrome({
     pathname.startsWith("/petugas") ||
     pathname.startsWith("/masyarakat") ||
     pathname.startsWith("/umkm-panel") ||
-    pathname.startsWith("/layanan") ||
-    pathname === "/masuk";
+    pathname.startsWith("/layanan");
 
   if (isIsolated) {
     return <>{children}</>;

@@ -39,6 +39,13 @@ model User {
   name             String
   email            String            @unique
   phone            String?
+  nik              String?           @unique
+  address          String?
+  rt               String?
+  rw               String?
+  registrationStatus String           @default("APPROVED")
+  approvalNote      String?           @db.Text
+  reviewedAt        DateTime?
   passwordHash     String
   isActive         Boolean           @default(true)
   roleId           String

@@ -38,6 +38,8 @@ export default async function MasukPage({
   return (
     <PublicAuthLayout
       villageName={profile?.villageName}
+      panelTitle="Lebih dekat dengan layanan desa."
+      panelDescription="Masuk ke ruang warga untuk mengurus layanan, mengikuti informasi, dan terhubung dengan pelaku usaha lokal."
       eyebrow="Akses akun"
       title="Selamat datang kembali"
       description="Masuk dengan akun terdaftar untuk melanjutkan."
@@ -55,7 +57,7 @@ export default async function MasukPage({
             }
             className="font-semibold text-[#176B45] hover:underline"
           >
-            Daftar sebagai warga
+            Daftar warga atau UMKM
           </Link>
         </p>
       </div>

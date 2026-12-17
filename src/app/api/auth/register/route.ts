@@ -1,12 +1,9 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import {
-  SESSION_COOKIE_NAME,
-  signSessionToken,
-} from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validations";
+import { slugify } from "@/lib/utils";
 
 function isUniqueConstraintViolation(error: unknown): boolean {
   return (
@@ -60,8 +57,9 @@ export async function POST(request: Request) {
   }
 
   try {
+    const roleCode = parsed.data.accountType;
     const role = await prisma.role.findUnique({
-      where: { code: "MASYARAKAT" },
+      where: { code: roleCode },
       select: { id: true, name: true },
     });
     if (!role) {
@@ -74,13 +72,39 @@ export async function POST(request: Request) {
       );
     }
 
+    if (roleCode === "UMKM") {
+      const categoryId = parsed.data.businessCategoryId;
+      if (!categoryId) {
+        return NextResponse.json(
+          { error: "Kategori UMKM wajib dipilih." },
+          { status: 400 }
+        );
+      }
+      const category = await prisma.umkmCategory.findUnique({
+        where: { id: categoryId },
+        select: { id: true },
+      });
+      if (!category) {
+        return NextResponse.json(
+          { error: "Kategori UMKM tidak ditemukan. Pilih kategori yang tersedia." },
+          { status: 400 }
+        );
+      }
+    }
+
     const passwordHash = await bcrypt.hash(parsed.data.password, 12);
     const user = await prisma.$transaction(async (transaction) => {
       const createdUser = await transaction.user.create({
         data: {
           name: parsed.data.name,
           email: parsed.data.email,
-          phone: parsed.data.phone || null,
+          phone: parsed.data.phone,
+          nik: parsed.data.nik,
+          address: parsed.data.address,
+          rt: parsed.data.rt,
+          rw: parsed.data.rw,
+          registrationStatus: "PENDING",
+          isActive: false,
           passwordHash,
           roleId: role.id,
         },
@@ -88,15 +112,48 @@ export async function POST(request: Request) {
           id: true,
           name: true,
           email: true,
+          role: { select: { code: true, name: true } },
         },
       });
 
+      if (parsed.data.accountType === "UMKM") {
+        const businessName = parsed.data.businessName?.trim();
+        const businessDescription = parsed.data.businessDescription?.trim();
+        const businessLocation = parsed.data.businessLocation?.trim();
+        const businessWhatsapp = parsed.data.businessWhatsapp?.trim();
+        const businessCategoryId = parsed.data.businessCategoryId;
+        if (
+          !businessName ||
+          !businessDescription ||
+          !businessLocation ||
+          !businessWhatsapp ||
+          !businessCategoryId
+        ) {
+          throw new Error("Data usaha wajib dilengkapi sebelum mendaftar.");
+        }
+        const baseSlug = slugify(businessName) || "usaha";
+        await transaction.umkm.create({
+          data: {
+            name: businessName,
+            slug: `${baseSlug}-${createdUser.id.slice(-6)}`,
+            ownerName: createdUser.name,
+            description: businessDescription,
+            products: parsed.data.businessProducts || null,
+            location: businessLocation,
+            whatsapp: businessWhatsapp,
+            categoryId: businessCategoryId,
+            ownerId: createdUser.id,
+            isActive: false,
+          },
+        });
+      }
+
       await transaction.activityLog.create({
         data: {
-          action: "REGISTER",
+          action: "REGISTER_PENDING",
           entity: "User",
           entityId: createdUser.id,
-          details: `${createdUser.name} membuat akun masyarakat`,
+          details: `${createdUser.name} mengajukan pendaftaran akun ${role.name}`,
           userId: createdUser.id,
         },
       });
@@ -104,39 +161,23 @@ export async function POST(request: Request) {
       return createdUser;
     });
 
-    const token = await signSessionToken({
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: "MASYARAKAT",
-      roleName: role.name,
-    });
-    const response = NextResponse.json(
+    return NextResponse.json(
       {
         user: {
           id: user.id,
           name: user.name,
           email: user.email,
-          role: "MASYARAKAT",
-          roleName: role.name,
+          role: user.role.code,
+          roleName: user.role.name,
         },
+        requiresApproval: true,
       },
       { status: 201 }
     );
-
-    response.cookies.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-
-    return response;
   } catch (error) {
     if (isUniqueConstraintViolation(error)) {
       return NextResponse.json(
-        { error: "Email sudah terdaftar. Gunakan email lain atau masuk." },
+        { error: "Email atau NIK sudah terdaftar. Periksa kembali data Anda." },
         { status: 409 }
       );
     }

@@ -18,15 +18,30 @@ export const loginSchema = z.object({
 });
 
 export const registerSchema = z.object({
+  accountType: z.enum(["MASYARAKAT", "UMKM"]),
   name: z.string().trim().min(3, "Nama minimal 3 karakter").max(100),
   email: z.string().trim().email("Format email tidak valid").toLowerCase(),
-  phone: z
-    .string()
+  phone: z.string()
     .trim()
     .min(9, "Nomor telepon tidak valid")
     .max(20, "Nomor telepon maksimal 20 karakter")
-    .optional()
-    .or(z.literal("")),
+    .regex(/^[+\d\s()-]+$/, "Nomor telepon tidak valid"),
+  nik: z.string().regex(/^\d{16}$/, "NIK harus terdiri dari 16 digit angka"),
+  address: z.string().trim().min(5, "Alamat wajib diisi").max(255),
+  rt: z.string().regex(/^\d{1,3}$/, "RT harus berupa 1–3 digit angka"),
+  rw: z.string().regex(/^\d{1,3}$/, "RW harus berupa 1–3 digit angka"),
+  businessName: z.string().trim().min(3).max(150).optional(),
+  businessCategoryId: z.string().trim().min(1).optional(),
+  businessDescription: z.string().trim().max(3000).optional(),
+  businessProducts: z.string().trim().max(1000).optional(),
+  businessLocation: z.string().trim().min(3).max(255).optional(),
+  businessWhatsapp: z
+    .string()
+    .trim()
+    .min(9, "Nomor WhatsApp usaha tidak valid")
+    .max(20, "Nomor WhatsApp maksimal 20 karakter")
+    .regex(/^[+\d\s()-]+$/, "Nomor WhatsApp usaha tidak valid")
+    .optional(),
   password: z
     .string()
     .min(8, "Kata sandi minimal 8 karakter")
@@ -35,6 +50,34 @@ export const registerSchema = z.object({
 }).refine((value) => value.password === value.confirmPassword, {
   path: ["confirmPassword"],
   message: "Konfirmasi kata sandi tidak cocok",
+}).superRefine((value, context) => {
+  if (value.accountType !== "UMKM") return;
+  const requiredBusinessFields = [
+    ["businessName", value.businessName, "Nama usaha wajib diisi"],
+    ["businessCategoryId", value.businessCategoryId, "Kategori usaha wajib dipilih"],
+    ["businessDescription", value.businessDescription, "Deskripsi usaha wajib diisi"],
+    ["businessLocation", value.businessLocation, "Lokasi usaha wajib diisi"],
+    ["businessWhatsapp", value.businessWhatsapp, "Nomor WhatsApp usaha wajib diisi"],
+  ] as const;
+  for (const [field, fieldValue, message] of requiredBusinessFields) {
+    if (!fieldValue?.trim()) {
+      context.addIssue({ code: "custom", path: [field], message });
+    }
+  }
+  if (value.businessDescription && value.businessDescription.trim().length < 10) {
+    context.addIssue({
+      code: "custom",
+      path: ["businessDescription"],
+      message: "Deskripsi usaha minimal 10 karakter",
+    });
+  }
+  if (value.businessWhatsapp && value.businessWhatsapp.trim().length < 9) {
+    context.addIssue({
+      code: "custom",
+      path: ["businessWhatsapp"],
+      message: "Nomor WhatsApp usaha tidak valid",
+    });
+  }
 });
 
 export const complaintCreateSchema = z.object({

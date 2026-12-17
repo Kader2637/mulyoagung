@@ -46,6 +46,13 @@ Demo role setelah menjalankan seed:
 
 Ganti kata sandi demo sebelum aplikasi digunakan secara publik. Admin Desa lama dinonaktifkan dan pengelolaan penuh dilakukan oleh Super Admin. Super Admin mengatur akses setiap fitur per role lewat **Akses Fitur**, slideshow lewat **Hero Slideshow**, kategori dan cerita beserta deskripsi/bukti lewat **Sejarah Desa**, serta kepala desa dan struktur perangkat per periode lewat **Struktur Perangkat**. Nama desa di logo, metadata, dan halaman publik mengikuti **Pengaturan Profil Desa**.
 
+Contoh permohonan yang menunggu verifikasi tersedia setelah menjalankan seed:
+
+- Warga: `warga.pending@mulyoagung.local` / `WargaPending2026!`
+- UMKM: `umkm.pending@mulyoagung.local` / `UmkmPending2026!`
+
+Akun contoh ini memakai NIK sintetis dan tidak bisa masuk sebelum disetujui dari **Persetujuan Pendaftaran**. Seed akan mengembalikan kedua akun contoh ke status menunggu agar alur approval dapat diuji kembali.
+
 Seed berisi dua periode kepemimpinan dan susunan perangkat **simulasi** agar alur dapat diuji. Data tersebut bukan catatan pejabat sebenarnya dan tidak memiliki bukti resmi. Ganti dengan data dari arsip/SK yang sudah diverifikasi; setiap periode, profil jabatan, foto, dan sumber bukti dapat ditambah atau diedit dari panel Super Admin. Petugas, Masyarakat, dan UMKM memiliki panel sendiri; data pengaduan/pengajuan masyarakat dan profil usaha dibatasi ke akun pemilik.
 
 ## Learn More

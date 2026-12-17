@@ -296,6 +296,69 @@ async function main() {
     },
   });
 
+  const pendingCitizenPassword = await bcrypt.hash("WargaPending2026!", 12);
+  await prisma.user.upsert({
+    where: { email: "warga.pending@mulyoagung.local" },
+    update: {
+      name: "Contoh Warga Menunggu Verifikasi",
+      phone: "081234567801",
+      nik: "9999999999999991",
+      address: "Dusun Contoh, Desa Mulyo Agung",
+      rt: "001",
+      rw: "002",
+      registrationStatus: "PENDING",
+      approvalNote: null,
+      reviewedAt: null,
+      passwordHash: pendingCitizenPassword,
+      roleId: masyarakatRole.id,
+      isActive: false,
+    },
+    create: {
+      name: "Contoh Warga Menunggu Verifikasi",
+      email: "warga.pending@mulyoagung.local",
+      phone: "081234567801",
+      nik: "9999999999999991",
+      address: "Dusun Contoh, Desa Mulyo Agung",
+      rt: "001",
+      rw: "002",
+      registrationStatus: "PENDING",
+      passwordHash: pendingCitizenPassword,
+      roleId: masyarakatRole.id,
+      isActive: false,
+    },
+  });
+  const pendingUmkmPassword = await bcrypt.hash("UmkmPending2026!", 12);
+  const pendingUmkmUser = await prisma.user.upsert({
+    where: { email: "umkm.pending@mulyoagung.local" },
+    update: {
+      name: "Contoh Pelaku UMKM Menunggu Verifikasi",
+      phone: "081234567802",
+      nik: "9999999999999992",
+      address: "Dusun Contoh, Desa Mulyo Agung",
+      rt: "003",
+      rw: "002",
+      registrationStatus: "PENDING",
+      approvalNote: null,
+      reviewedAt: null,
+      passwordHash: pendingUmkmPassword,
+      roleId: umkmRole.id,
+      isActive: false,
+    },
+    create: {
+      name: "Contoh Pelaku UMKM Menunggu Verifikasi",
+      email: "umkm.pending@mulyoagung.local",
+      phone: "081234567802",
+      nik: "9999999999999992",
+      address: "Dusun Contoh, Desa Mulyo Agung",
+      rt: "003",
+      rw: "002",
+      registrationStatus: "PENDING",
+      passwordHash: pendingUmkmPassword,
+      roleId: umkmRole.id,
+      isActive: false,
+    },
+  });
+
   // 3. Village Profile (Demo)
   const existingProfile = await prisma.villageProfile.findFirst();
   if (!existingProfile) {
@@ -452,6 +515,34 @@ async function main() {
       create: u,
     });
   }
+  await prisma.umkm.upsert({
+    where: { slug: "contoh-warung-rempah-pending" },
+    update: {
+      name: "Warung Rempah Contoh",
+      ownerName: pendingUmkmUser.name,
+      description: "Contoh permohonan UMKM untuk menguji alur verifikasi akun.",
+      products: "Minuman rempah dan jamu tradisional",
+      location: "Dusun Contoh RT 003/RW 002",
+      whatsapp: "6281234567802",
+      categoryId: umkmCatMap["kuliner"],
+      ownerId: pendingUmkmUser.id,
+      isActive: false,
+      isFeatured: false,
+    },
+    create: {
+      name: "Warung Rempah Contoh",
+      slug: "contoh-warung-rempah-pending",
+      ownerName: pendingUmkmUser.name,
+      description: "Contoh permohonan UMKM untuk menguji alur verifikasi akun.",
+      products: "Minuman rempah dan jamu tradisional",
+      location: "Dusun Contoh RT 003/RW 002",
+      whatsapp: "6281234567802",
+      categoryId: umkmCatMap["kuliner"],
+      ownerId: pendingUmkmUser.id,
+      isActive: false,
+      isFeatured: false,
+    },
+  });
   const demoUmkmUser = await prisma.user.findUnique({
     where: { email: "umkm@mulyoagung.local" },
   });

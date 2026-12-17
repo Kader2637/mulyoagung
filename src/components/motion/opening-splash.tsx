@@ -2,63 +2,58 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { usePathname } from "next/navigation";
 import { MulyoAgungMark } from "@/components/layout/brand-logo";
 
 export function OpeningSplash({ villageName = "Desa Mulyo Agung" }: { villageName?: string }) {
   const prefersReduced = useReducedMotion();
-  const [visible, setVisible] = useState(!prefersReduced);
+  const pathname = usePathname();
+  if (pathname !== "/" || prefersReduced) return null;
+
+  return <SplashVideo villageName={villageName} />;
+}
+
+function SplashVideo({ villageName }: { villageName: string }) {
+  const [visible, setVisible] = useState(true);
   const [videoReady, setVideoReady] = useState(false);
-  const [videoFading, setVideoFading] = useState(false);
 
   useEffect(() => {
-    if (prefersReduced) return;
-
+    if (!videoReady) return;
     const timer = setTimeout(() => {
       setVisible(false);
-    }, 6500);
+    }, 3800);
     return () => clearTimeout(timer);
-  }, [prefersReduced]);
+  }, [videoReady]);
 
   return (
     <AnimatePresence>
-      {visible && !prefersReduced && (
+      {visible && (
         <motion.div
           key="mulyoagung-splash"
-          initial={{ opacity: 1 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: videoReady ? 1 : 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.32, ease: "easeInOut" }}
-          className="pointer-events-none fixed inset-0 z-[100] overflow-hidden bg-[#07150E] text-white select-none"
+          className="pointer-events-none fixed inset-0 z-[100] overflow-hidden bg-[#050806] text-white select-none"
           aria-hidden="true"
         >
-          <motion.video
+          <video
             autoPlay
             muted
             playsInline
             preload="auto"
-            animate={{ opacity: videoReady && !videoFading ? 1 : 0 }}
-            transition={{ duration: 0.45, ease: "easeInOut" }}
             className="absolute inset-0 h-full w-full object-cover"
             onLoadedMetadata={(event) => {
-              event.currentTarget.playbackRate = 0.72;
-            }}
-            onTimeUpdate={(event) => {
-              const video = event.currentTarget;
-              if (
-                videoReady &&
-                video.duration &&
-                video.currentTime >= video.duration - 0.4
-              ) {
-                setVideoFading(true);
-              }
+              event.currentTarget.playbackRate = 0.9;
             }}
             onPlaying={() => setVideoReady(true)}
             onEnded={() => setVisible(false)}
             onError={() => setVisible(false)}
           >
             <source src="/videos/intro-drone.mp4" type="video/mp4" />
-          </motion.video>
-          <div className="absolute inset-0 bg-gradient-to-t from-[#07150E]/90 via-[#07150E]/10 to-[#07150E]/20" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#07150E]/40 via-transparent to-transparent" />
+          </video>
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050806]/90 via-[#050806]/10 to-[#050806]/20" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#050806]/40 via-transparent to-transparent" />
 
           <div className="absolute inset-0 mx-auto flex w-full max-w-[1440px] items-end px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-8 lg:px-14">
             <motion.div
@@ -88,7 +83,7 @@ export function OpeningSplash({ villageName = "Desa Mulyo Agung" }: { villageNam
             <motion.div
               initial={{ scaleX: 0 }}
               animate={{ scaleX: videoReady ? 1 : 0 }}
-              transition={{ duration: 3.35, ease: "linear" }}
+              transition={{ duration: 3.8, ease: "linear" }}
               className="h-full origin-left bg-emerald-300"
             />
           </div>
