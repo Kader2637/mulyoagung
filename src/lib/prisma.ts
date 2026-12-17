@@ -23,7 +23,7 @@ const hasLatestModels =
 export const prisma = hasLatestModels
   ? existing
   : new PrismaClient({
-      ...(process.env.DATABASE_URL_POOLED
+      ...(process.env.VERCEL === "1" && process.env.DATABASE_URL_POOLED
         ? {
             datasources: {
               db: { url: process.env.DATABASE_URL_POOLED },
