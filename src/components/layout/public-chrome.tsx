@@ -30,8 +30,7 @@ export function PublicChrome({
     pathname.startsWith("/superadmin") ||
     pathname.startsWith("/petugas") ||
     pathname.startsWith("/masyarakat") ||
-    pathname.startsWith("/umkm-panel") ||
-    pathname.startsWith("/layanan");
+    pathname.startsWith("/umkm-panel");
 
   if (isIsolated) {
     return <>{children}</>;

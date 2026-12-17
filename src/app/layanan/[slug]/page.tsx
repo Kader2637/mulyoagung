@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getSession, requireRoleFeatureSession } from "@/lib/auth";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ServiceRequestForm } from "@/components/services/service-request-form";
 import { InteractiveChecklist } from "@/components/services/interactive-checklist";
 import { Reveal } from "@/components/motion/primitives";
@@ -15,14 +17,24 @@ export default async function LayananDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const service = await prisma.publicService.findUnique({
-    where: { slug },
-    include: { requirements: { orderBy: { displayOrder: "asc" } } },
-  });
+  const [service, session] = await Promise.all([
+    prisma.publicService.findUnique({
+      where: { slug },
+      include: { requirements: { orderBy: { displayOrder: "asc" } } },
+    }),
+    getSession(),
+  ]);
 
   if (!service) {
     notFound();
   }
+
+  const canApply =
+    session?.role === "MASYARAKAT" &&
+    Boolean(
+      await requireRoleFeatureSession("citizen-services", ["MASYARAKAT"])
+    );
+  const servicePath = `/layanan/${service.slug}`;
 
   const procedureSteps = service.procedure
     .split("\n")
@@ -136,10 +148,45 @@ export default async function LayananDetailPage({
                   </span>
                 </div>
 
-                <ServiceRequestForm
-                  serviceId={service.id}
-                  serviceTitle={service.title}
-                />
+                {canApply ? (
+                  <ServiceRequestForm
+                    serviceId={service.id}
+                    serviceTitle={service.title}
+                  />
+                ) : !session ? (
+                  <div className="space-y-3">
+                    <p className="text-sm leading-6 text-[#68766D]">
+                      Persyaratan dan prosedur dapat dilihat tanpa login. Masuk
+                      dengan akun warga untuk mengirim pengajuan awal.
+                    </p>
+                    <Button asChild className="w-full bg-[#176B45] hover:bg-[#135838]">
+                      <Link
+                        href={`/masuk?next=${encodeURIComponent(servicePath)}`}
+                      >
+                        Masuk untuk mengajukan
+                      </Link>
+                    </Button>
+                    <p className="text-center text-xs text-[#7B887F]">
+                      Belum punya akun warga?{" "}
+                      <Link
+                        href={`/daftar?next=${encodeURIComponent(servicePath)}`}
+                        className="font-semibold text-[#176B45] hover:underline"
+                      >
+                        Daftar di sini
+                      </Link>
+                    </p>
+                  </div>
+                ) : session.role !== "MASYARAKAT" ? (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+                    Pengajuan awal hanya dapat dikirim menggunakan akun
+                    Masyarakat. Informasi layanan tetap dapat Anda lihat.
+                  </p>
+                ) : (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+                    Fitur pengajuan layanan sedang dinonaktifkan untuk akun
+                    Masyarakat. Persyaratan dan prosedur tetap dapat dilihat.
+                  </p>
+                )}
 
                 <p className="text-[11px] text-[#7B887F] flex items-center gap-1.5 justify-center pt-1">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#176B45]" />
