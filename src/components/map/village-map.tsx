@@ -796,7 +796,12 @@ export function VillageMap({
                       click: () => handleLocationPick(loc),
                     }}
                   >
-                    <Tooltip direction="top" offset={[0, -18]} opacity={1}>
+                    <Tooltip
+                      direction="top"
+                      offset={[0, -18]}
+                      opacity={1}
+                      interactive
+                    >
                       <div className="min-w-[180px] max-w-[230px] p-1 space-y-1.5">
                         {loc.photoUrl && (
                           <div className="overflow-hidden rounded-lg h-20 w-full bg-[#EAF5EF]">
@@ -822,11 +827,19 @@ export function VillageMap({
                             {loc.address}
                           </p>
                         )}
-                        <p className="text-[10px] font-semibold text-[#176B45]">
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            handleLocationPick(loc);
+                          }}
+                          className="w-full rounded-lg bg-[#EAF5EF] px-2.5 py-2 text-left text-[10px] font-semibold text-[#176B45] hover:bg-[#DCEFE2]"
+                        >
                           {measureMode
-                            ? "Klik untuk pilih titik ukur →"
-                            : "Klik untuk detail & rute →"}
-                        </p>
+                            ? "Pilih titik ukur →"
+                            : "Lihat detail & rute →"}
+                        </button>
                       </div>
                     </Tooltip>
                   </Marker>
@@ -903,7 +916,7 @@ export function VillageMap({
                 Batas Wilayah
               </button>
             )}
-            {roadsStatus === "unavailable" ? (
+            {roadsStatus === "unavailable" && dbRoadLayers.length === 0 ? (
               <button
                 type="button"
                 onClick={() => {
@@ -926,7 +939,7 @@ export function VillageMap({
                 }`}
               >
                 <Route className="h-3.5 w-3.5" />
-                {roadsStatus === "loading"
+                {roadsStatus === "loading" && dbRoadLayers.length === 0
                   ? "Jalan Desa (Memuat...)"
                   : `Jalan Desa (${osmRoads.length + dbRoadLayers.length})`}
               </button>
