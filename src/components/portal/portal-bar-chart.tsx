@@ -13,7 +13,7 @@ const chartColors: Record<string, string> = {
 };
 
 const chartWidth = 760;
-const chartHeight = 500;
+const chartHeight = 340;
 const chartPadding = { top: 20, right: 20, bottom: 68, left: 54 };
 const plotHeight = chartHeight - chartPadding.top - chartPadding.bottom;
 const plotWidth = chartWidth - chartPadding.left - chartPadding.right;

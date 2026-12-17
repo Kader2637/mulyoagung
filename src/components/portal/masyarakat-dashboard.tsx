@@ -183,35 +183,37 @@ export function MasyarakatDashboard({
         />
       </section>
 
-      <PortalBarChart
-        title="Ringkasan aktivitas akun"
-        description="Jumlah pengajuan dan pengaduan berdasarkan status terbaru."
-        loading={loading}
-        items={[
-          {
-            label: "Surat diproses",
-            value: data.requests.filter(
-              (item) => !["SELESAI", "DITOLAK"].includes(item.status)
-            ).length,
-            color: "bg-sky-500",
-          },
-          {
-            label: "Surat selesai",
-            value: data.requests.filter((item) => item.status === "SELESAI").length,
-            color: "bg-emerald-600",
-          },
-          {
-            label: "Pengaduan diproses",
-            value: data.complaints.filter((item) => item.status === "DIPROSES").length,
-            color: "bg-amber-500",
-          },
-          {
-            label: "Pengaduan selesai",
-            value: data.complaints.filter((item) => item.status === "SELESAI").length,
-            color: "bg-[#176B45]",
-          },
-        ]}
-      />
+      <div className="mx-auto w-full max-w-3xl">
+        <PortalBarChart
+          title="Ringkasan aktivitas akun"
+          description="Jumlah pengajuan dan pengaduan berdasarkan status terbaru."
+          loading={loading}
+          items={[
+            {
+              label: "Surat diproses",
+              value: data.requests.filter(
+                (item) => !["SELESAI", "DITOLAK"].includes(item.status)
+              ).length,
+              color: "bg-sky-500",
+            },
+            {
+              label: "Surat selesai",
+              value: data.requests.filter((item) => item.status === "SELESAI").length,
+              color: "bg-emerald-600",
+            },
+            {
+              label: "Pengaduan diproses",
+              value: data.complaints.filter((item) => item.status === "DIPROSES").length,
+              color: "bg-amber-500",
+            },
+            {
+              label: "Pengaduan selesai",
+              value: data.complaints.filter((item) => item.status === "SELESAI").length,
+              color: "bg-[#176B45]",
+            },
+          ]}
+        />
+      </div>
 
       {loading ? (
         <div className="rounded-2xl border border-[#E6ECE7] bg-white p-8 text-center text-sm text-[#7B887F]">
