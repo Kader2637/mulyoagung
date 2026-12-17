@@ -1,0 +1,358 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input, Label, Textarea } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { ImageUploadField } from "@/components/admin/image-upload-field";
+
+interface UmkmRow {
+  id: string;
+  name: string;
+  ownerName: string;
+  description: string;
+  products: string | null;
+  priceRange: string | null;
+  location: string;
+  whatsapp: string;
+  imageUrl: string | null;
+  isFeatured: boolean;
+  isActive: boolean;
+  categoryId: string;
+  category: { id: string; name: string };
+}
+
+export default function AdminUmkmPage() {
+  const [umkms, setUmkms] = useState<UmkmRow[]>([]);
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>(
+    []
+  );
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    name: "",
+    ownerName: "",
+    categoryId: "",
+    description: "",
+    products: "",
+    priceRange: "",
+    location: "",
+    whatsapp: "",
+    imageUrl: "",
+    isFeatured: false,
+    isActive: true,
+  });
+
+  async function loadData() {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/umkm");
+      const data = await res.json();
+      setUmkms(data.umkms || []);
+      setCategories(data.categories || []);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    fetch("/api/admin/umkm")
+      .then((r) => r.json())
+      .then((d) => {
+        setUmkms(d.umkms || []);
+        setCategories(d.categories || []);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  function openCreate() {
+    setEditingId(null);
+    setForm({
+      name: "",
+      ownerName: "",
+      categoryId: categories[0]?.id || "",
+      description: "",
+      products: "",
+      priceRange: "",
+      location: "",
+      whatsapp: "",
+      imageUrl: "",
+      isFeatured: false,
+      isActive: true,
+    });
+    setShowForm(true);
+  }
+
+  function openEdit(row: UmkmRow) {
+    setEditingId(row.id);
+    setForm({
+      name: row.name,
+      ownerName: row.ownerName,
+      categoryId: row.categoryId,
+      description: row.description,
+      products: row.products || "",
+      priceRange: row.priceRange || "",
+      location: row.location,
+      whatsapp: row.whatsapp,
+      imageUrl: row.imageUrl || "",
+      isFeatured: row.isFeatured,
+      isActive: row.isActive,
+    });
+    setShowForm(true);
+  }
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const url = editingId
+        ? `/api/admin/umkm/${editingId}`
+        : "/api/admin/umkm";
+      const res = await fetch(url, {
+        method: editingId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Gagal menyimpan UMKM");
+        return;
+      }
+      toast.success("Data UMKM berhasil disimpan");
+      setShowForm(false);
+      await loadData();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    if (!confirm("Hapus UMKM ini?")) return;
+    const res = await fetch(`/api/admin/umkm/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      toast.success("UMKM dihapus");
+      await loadData();
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-[#1B2921]">
+            Manajemen Data UMKM
+          </h1>
+          <p className="text-sm text-[#7B887F]">
+            Kelola direktori usaha masyarakat desa beserta kontak WhatsApp.
+          </p>
+        </div>
+        <Button onClick={openCreate}>
+          <Plus className="h-4 w-4" />
+          Tambah UMKM
+        </Button>
+      </div>
+
+      {showForm && (
+        <form
+          onSubmit={handleSave}
+          className="rounded-2xl border border-[#E6ECE7] bg-white p-6 space-y-4"
+        >
+          <div className="flex items-center justify-between border-b border-[#E6ECE7] pb-3">
+            <h2 className="font-bold text-[#1B2921]">
+              {editingId ? "Edit UMKM" : "Tambah UMKM Baru"}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="text-[#7B887F] cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label>Nama Usaha</Label>
+              <Input
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Nama Pemilik</Label>
+              <Input
+                required
+                value={form.ownerName}
+                onChange={(e) =>
+                  setForm({ ...form, ownerName: e.target.value })
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Kategori</Label>
+              <select
+                required
+                value={form.categoryId}
+                onChange={(e) =>
+                  setForm({ ...form, categoryId: e.target.value })
+                }
+                className="flex h-11 w-full rounded-xl border border-[#E6ECE7] bg-white px-3.5 text-sm"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label>Nomor WhatsApp</Label>
+              <Input
+                required
+                placeholder="62812xxxxxxxx"
+                value={form.whatsapp}
+                onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Lokasi / Dusun</Label>
+              <Input
+                required
+                value={form.location}
+                onChange={(e) => setForm({ ...form, location: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Kisaran Harga</Label>
+              <Input
+                placeholder="Rp15.000 - Rp50.000"
+                value={form.priceRange}
+                onChange={(e) =>
+                  setForm({ ...form, priceRange: e.target.value })
+                }
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Produk Unggulan</Label>
+            <Input
+              placeholder="Contoh: Kopi Arabika, Robusta, Kopi Tubruk"
+              value={form.products}
+              onChange={(e) => setForm({ ...form, products: e.target.value })}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Deskripsi Usaha</Label>
+            <Textarea
+              required
+              rows={3}
+              value={form.description}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
+            />
+          </div>
+
+          <ImageUploadField
+            label="Foto Produk UMKM"
+            value={form.imageUrl}
+            onChange={(url) => setForm({ ...form, imageUrl: url })}
+          />
+
+          <div className="flex flex-wrap gap-6 pt-1">
+            <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.isFeatured}
+                onChange={(e) =>
+                  setForm({ ...form, isFeatured: e.target.checked })
+                }
+              />
+              Tampilkan sebagai UMKM Unggulan
+            </label>
+            <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.isActive}
+                onChange={(e) =>
+                  setForm({ ...form, isActive: e.target.checked })
+                }
+              />
+              Aktif di Direktori
+            </label>
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowForm(false)}
+            >
+              Batal
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              Simpan UMKM
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {loading ? (
+        <div className="rounded-2xl border border-[#E6ECE7] bg-white p-10 text-center text-sm text-[#7B887F]">
+          Memuat data UMKM...
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {umkms.map((row) => (
+            <div
+              key={row.id}
+              className="flex flex-col justify-between rounded-2xl border border-[#E6ECE7] bg-white p-5 space-y-3"
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <Badge>{row.category.name}</Badge>
+                  {row.isFeatured && <Badge variant="success">Unggulan</Badge>}
+                </div>
+                <h3 className="font-bold text-[#1B2921]">{row.name}</h3>
+                <p className="text-xs text-[#7B887F]">
+                  Pemilik: {row.ownerName} • {row.location}
+                </p>
+                <p className="text-xs text-[#7B887F] line-clamp-2">
+                  {row.description}
+                </p>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E6ECE7]">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openEdit(row)}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => handleDelete(row.id)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

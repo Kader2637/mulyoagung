@@ -1,0 +1,394 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  code        String   @unique // ADMIN_DESA, PETUGAS_DESA, MASYARAKAT
+  name        String
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("roles")
+}
+
+model User {
+  id               String            @id @default(cuid())
+  name             String
+  email            String            @unique
+  phone            String?
+  passwordHash     String
+  isActive         Boolean           @default(true)
+  roleId           String
+  role             Role              @relation(fields: [roleId], references: [id])
+  news             News[]
+  announcements    Announcement[]
+  complaintUpdates ComplaintUpdate[]
+  activityLogs     ActivityLog[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@map("users")
+}
+
+model VillageProfile {
+  id           String   @id @default(cuid())
+  villageName  String
+  district     String
+  regency      String
+  province     String
+  tagline      String
+  description  String   @db.Text
+  vision       String   @db.Text
+  mission      String   @db.Text
+  history      String   @db.Text
+  address      String
+  email        String
+  phone        String
+  whatsapp     String?
+  heroImageUrl String?
+  logoUrl      String?
+  latitude     Float    @default(-6.9175)
+  longitude    Float    @default(107.6191)
+  isDemoData   Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("village_profiles")
+}
+
+model VillageStatistic {
+  id           String   @id @default(cuid())
+  key          String   @unique // population, umkm, hamlets, public_facilities
+  label        String
+  value        Int      @default(0)
+  unit         String?
+  icon         String?
+  displayOrder Int      @default(0)
+  isDemoData   Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("village_statistics")
+}
+
+model News {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  category    String   // Berita Desa, Kegiatan Masyarakat, Pembangunan, Ekonomi
+  excerpt     String   @db.Text
+  content     String   @db.Text
+  imageUrl    String?
+  isPublished Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  authorId    String?
+  author      User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@index([publishedAt])
+  @@map("news")
+}
+
+model Announcement {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  category    String    // Pemerintahan, Layanan, Kegiatan, Darurat
+  content     String    @db.Text
+  priority    String    @default("NORMAL") // NORMAL, PENTING, MENDESAK
+  isPublished Boolean   @default(true)
+  publishedAt DateTime  @default(now())
+  expiresAt   DateTime?
+  authorId    String?
+  author      User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("announcements")
+}
+
+model UmkmCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  umkms       Umkm[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("umkm_categories")
+}
+
+model Umkm {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  ownerName   String
+  description String       @db.Text
+  products    String?      @db.Text
+  priceRange  String?
+  location    String
+  whatsapp    String
+  imageUrl    String?
+  isFeatured  Boolean      @default(false)
+  isActive    Boolean      @default(true)
+  latitude    Float?
+  longitude   Float?
+  categoryId  String
+  category    UmkmCategory @relation(fields: [categoryId], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([categoryId])
+  @@map("umkm")
+}
+
+model VillagePotential {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  category    String   // Pertanian, Wisata, Produk Lokal, Budaya, Kerajinan
+  summary     String   @db.Text
+  description String   @db.Text
+  location    String?
+  imageUrl    String?
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@map("village_potentials")
+}
+
+model ComplaintCategory {
+  id          String      @id @default(cuid())
+  name        String
+  slug        String      @unique
+  description String?
+  complaints  Complaint[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@map("complaint_categories")
+}
+
+model Complaint {
+  id           String            @id @default(cuid())
+  ticketNumber String            @unique
+  reporterName String
+  reporterPhone String
+  reporterEmail String?
+  title        String
+  description  String            @db.Text
+  locationText String
+  latitude     Float?
+  longitude    Float?
+  photoUrl     String?
+  status       String            @default("MENUNGGU") // MENUNGGU, DIPROSES, SELESAI, DITOLAK
+  categoryId   String
+  category     ComplaintCategory @relation(fields: [categoryId], references: [id])
+  updates      ComplaintUpdate[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([ticketNumber])
+  @@index([status])
+  @@map("complaints")
+}
+
+model ComplaintUpdate {
+  id          String    @id @default(cuid())
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  status      String
+  note        String    @db.Text
+  updatedById String?
+  updatedBy   User?     @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+
+  @@map("complaint_updates")
+}
+
+model PublicService {
+  id             String               @id @default(cuid())
+  title          String
+  slug           String               @unique
+  category       String               // Administrasi, Pengaduan, Kegiatan, UMKM
+  summary        String               @db.Text
+  description    String               @db.Text
+  procedure      String               @db.Text
+  estimatedTime  String
+  fee            String               @default("Gratis")
+  officeHours    String               @default("Senin - Jumat, 08.00 - 15.00 WIB")
+  isActive       Boolean              @default(true)
+  requirements   ServiceRequirement[]
+  requests       ServiceRequest[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@map("public_services")
+}
+
+model ServiceRequirement {
+  id           String        @id @default(cuid())
+  serviceId    String
+  service      PublicService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  title        String
+  description  String?
+  isRequired   Boolean       @default(true)
+  displayOrder Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@map("service_requirements")
+}
+
+model ServiceRequest {
+  id            String        @id @default(cuid())
+  requestCode   String        @unique
+  serviceId     String
+  service       PublicService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  applicantName String
+  nik           String
+  phone         String
+  notes         String?       @db.Text
+  status        String        @default("MENUNGGU_VERIFIKASI") // MENUNGGU_VERIFIKASI, DIVERIFIKASI, SIAP_DIAMBIL, SELESAI, DITOLAK
+  officerNote   String?       @db.Text
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@map("service_requests")
+}
+
+model LocationCategory {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  name        String
+  color       String            @default("#176B45")
+  icon        String            @default("MapPin")
+  locations   VillageLocation[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@map("location_categories")
+}
+
+model VillageLocation {
+  id             String            @id @default(cuid())
+  name           String
+  category       String            // KANTOR_DESA, BALAI_DESA, SEKOLAH, PUSKESMAS_POSYANDU, MASJID_IBADAH, UMKM, WISATA, LAPANGAN, FASILITAS_UMUM, LOKASI_PENTING
+  categoryId     String?
+  locationCat    LocationCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  description    String?           @db.Text
+  address        String?
+  photoUrl       String?
+  operatingHours String?
+  latitude       Float
+  longitude      Float
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([category])
+  @@map("village_locations")
+}
+
+model VillageBoundary {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   @default("DESA") // DESA, DUSUN, JALAN, SUNGAI, LAINNYA
+  geojson     Json
+  strokeColor String   @default("#176B45")
+  fillColor   String   @default("#20A36A")
+  fillOpacity Float    @default(0.16)
+  isOfficial  Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("village_boundaries")
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String
+  entityId  String?
+  details   String?  @db.Text
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("activity_logs")
+}
+
+model VillageAgenda {
+  id          String   @id @default(cuid())
+  title       String
+  category    String   // Musyawarah, Gotong Royong, Kebudayaan, Olahraga, Masyarakat
+  description String   @db.Text
+  location    String
+  eventDate   DateTime
+  startTime   String
+  endTime     String?
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([eventDate])
+  @@map("village_agendas")
+}
+
+model VillageGalleryItem {
+  id          String   @id @default(cuid())
+  title       String
+  category    String   // Alam, Budaya, Masyarakat, Infrastruktur, UMKM, Kegiatan
+  caption     String?  @db.Text
+  imageUrl    String
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@map("village_gallery")
+}
+
+model VillageTimelineItem {
+  id           String   @id @default(cuid())
+  year         String
+  title        String
+  description  String   @db.Text
+  imageUrl     String?
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("village_timeline")
+}
+
+model HeroSlide {
+  id           String   @id @default(cuid())
+  title        String
+  subtitle     String?
+  imageUrl     String
+  focalPoint   String   @default("center") // center, top, bottom, left, right
+  displayOrder Int      @default(0)
+  isPrimary    Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([displayOrder])
+  @@map("hero_slides")
+}

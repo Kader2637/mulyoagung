@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="dc-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E8254" />
+      <stop offset="55%" stop-color="#176B45" />
+      <stop offset="100%" stop-color="#0B3D26" />
+    </linearGradient>
+    <linearGradient id="dc-accent" x1="16" y1="12" x2="48" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A7F3D0" />
+      <stop offset="100%" stop-color="#34D399" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#dc-bg)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="white" stroke-opacity="0.18" stroke-width="1.5" />
+
+  <!-- Digital Connection Arc & Nodes -->
+  <path
+    d="M17 22C21.2 15.8 26.3 13 32 13C37.7 13 42.8 15.8 47 22"
+    stroke="url(#dc-accent)"
+    stroke-width="3.2"
+    stroke-linecap="round"
+  />
+  <circle cx="17" cy="22" r="2.8" fill="#6EE7B7" />
+  <circle cx="32" cy="13" r="3.4" fill="#A7F3D0" />
+  <circle cx="47" cy="22" r="2.8" fill="#6EE7B7" />
+
+  <!-- Modern Village Roof (Pendopo) -->
+  <path
+    d="M14 35L32 21L50 35"
+    stroke="white"
+    stroke-width="4.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Village Pillars & Base -->
+  <path
+    d="M21 34.5V46.5H43V34.5"
+    stroke="white"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Center Gate / Leaf Sprout -->
+  <path
+    d="M32 46.5V35.5"
+    stroke="#6EE7B7"
+    stroke-width="3.4"
+    stroke-linecap="round"
+  />
+  <!-- Rolling Hill / Foundation -->
+  <path
+    d="M15 49.5C21 46.8 26.5 46 32 46C37.5 46 43 46.8 49 49.5"
+    stroke="url(#dc-accent)"
+    stroke-width="3.2"
+    stroke-linecap="round"
+  />
+</svg>
