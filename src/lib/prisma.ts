@@ -23,6 +23,13 @@ const hasLatestModels =
 export const prisma = hasLatestModels
   ? existing
   : new PrismaClient({
+      ...(process.env.DATABASE_URL_POOLED
+        ? {
+            datasources: {
+              db: { url: process.env.DATABASE_URL_POOLED },
+            },
+          }
+        : {}),
       log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
     });
 
