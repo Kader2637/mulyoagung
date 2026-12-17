@@ -15,23 +15,31 @@ export function OpeningSplash({ villageName = "Desa Mulyo Agung" }: { villageNam
 
 function SplashVideo({ villageName }: { villageName: string }) {
   const [visible, setVisible] = useState(true);
-  const [videoReady, setVideoReady] = useState(false);
+  const [videoStarted, setVideoStarted] = useState(false);
 
   useEffect(() => {
-    if (!videoReady) return;
+    if (videoStarted) return;
+    const timer = setTimeout(() => {
+      setVisible(false);
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [videoStarted]);
+
+  useEffect(() => {
+    if (!videoStarted) return;
     const timer = setTimeout(() => {
       setVisible(false);
     }, 3800);
     return () => clearTimeout(timer);
-  }, [videoReady]);
+  }, [videoStarted]);
 
   return (
     <AnimatePresence>
       {visible && (
         <motion.div
           key="mulyoagung-splash"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: videoReady ? 1 : 0 }}
+          initial={false}
+          animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.32, ease: "easeInOut" }}
           className="pointer-events-none fixed inset-0 z-[100] overflow-hidden bg-[#050806] text-white select-none"
@@ -46,7 +54,7 @@ function SplashVideo({ villageName }: { villageName: string }) {
             onLoadedMetadata={(event) => {
               event.currentTarget.playbackRate = 0.9;
             }}
-            onPlaying={() => setVideoReady(true)}
+            onPlaying={() => setVideoStarted(true)}
             onEnded={() => setVisible(false)}
             onError={() => setVisible(false)}
           >
@@ -82,8 +90,8 @@ function SplashVideo({ villageName }: { villageName: string }) {
           <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/20">
             <motion.div
               initial={{ scaleX: 0 }}
-              animate={{ scaleX: videoReady ? 1 : 0 }}
-              transition={{ duration: 3.8, ease: "linear" }}
+              animate={{ scaleX: videoStarted ? 1 : 0 }}
+              transition={{ duration: 2.7, ease: "linear" }}
               className="h-full origin-left bg-emerald-300"
             />
           </div>
