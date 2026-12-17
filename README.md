@@ -27,9 +27,13 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 Jalankan migrasi database dan data awal setelah mengatur `DATABASE_URL`:
 
 ```bash
-npx prisma migrate deploy
-npx tsx prisma/seed.ts
+npm run db:migrate
+npm run db:seed
 ```
+
+Saat deploy, pastikan `DATABASE_URL` pada server menunjuk ke database PostgreSQL server yang benar. Build otomatis menjalankan `prisma generate` sebelum Next.js memeriksa TypeScript. Terapkan migrasi setelah deploy dengan `npm run db:migrate`; jalankan `npm run db:seed` hanya jika ingin memasukkan atau memperbarui data contoh. Seed tidak dijalankan otomatis saat build agar data produksi tidak berubah tanpa sengaja.
+
+Video intro drone di `public/videos/intro-drone.mp4` diambil dari Naveen G di [Pexels](https://www.pexels.com/video/drone-footage-of-village-houses-5488116/) dan dipotong menjadi klip singkat. Video Pexels dapat digunakan dan diubah berdasarkan [lisensi Pexels](https://www.pexels.com/license/).
 
 Super Admin demo: `superadmin@mulyoagung.local` / `SuperAdmin2026!`. Ganti kata sandi demo sebelum aplikasi digunakan secara publik.
 

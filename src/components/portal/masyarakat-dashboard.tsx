@@ -218,8 +218,8 @@ export function MasyarakatDashboard({
           Memuat dashboard Anda…
         </div>
       ) : (
-        <div className="grid items-start gap-5 xl:grid-cols-2">
-          <section className="rounded-2xl border border-[#E6ECE7] bg-white p-5 sm:p-6">
+        <div className="grid items-stretch gap-5 xl:grid-cols-2">
+          <section className="h-full rounded-2xl border border-[#E6ECE7] bg-white p-5 sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 className="font-bold text-[#1B2921]">Pengajuan terbaru</h2>
@@ -278,7 +278,7 @@ export function MasyarakatDashboard({
             )}
           </section>
 
-          <section className="rounded-2xl border border-[#E6ECE7] bg-white p-5 sm:p-6">
+          <section className="h-full rounded-2xl border border-[#E6ECE7] bg-white p-5 sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 className="font-bold text-[#1B2921]">Pengaduan terbaru</h2>

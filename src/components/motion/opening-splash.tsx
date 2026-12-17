@@ -7,13 +7,15 @@ import { MulyoAgungMark } from "@/components/layout/brand-logo";
 export function OpeningSplash({ villageName = "Desa Mulyo Agung" }: { villageName?: string }) {
   const prefersReduced = useReducedMotion();
   const [visible, setVisible] = useState(!prefersReduced);
-  const displayName = villageName.replace(/^Desa\s+/i, "").toUpperCase();
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoFading, setVideoFading] = useState(false);
 
   useEffect(() => {
     if (prefersReduced) return;
+
     const timer = setTimeout(() => {
       setVisible(false);
-    }, 1150);
+    }, 6500);
     return () => clearTimeout(timer);
   }, [prefersReduced]);
 
@@ -21,83 +23,75 @@ export function OpeningSplash({ villageName = "Desa Mulyo Agung" }: { villageNam
     <AnimatePresence>
       {visible && !prefersReduced && (
         <motion.div
-          key="mulyoagung-cinematic-splash"
+          key="mulyoagung-splash"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-hidden bg-[#0B1E14] text-white px-6 py-10 select-none pointer-events-none"
+          transition={{ duration: 0.32, ease: "easeInOut" }}
+          className="pointer-events-none fixed inset-0 z-[100] overflow-hidden bg-[#07150E] text-white select-none"
           aria-hidden="true"
         >
-          {/* Cinematic Village Background */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/hero-village.jpg"
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover opacity-45 scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0B1E14]/85 via-[#176B45]/65 to-[#0B1E14]/95" />
+          <motion.video
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            animate={{ opacity: videoReady && !videoFading ? 1 : 0 }}
+            transition={{ duration: 0.45, ease: "easeInOut" }}
+            className="absolute inset-0 h-full w-full object-cover"
+            onLoadedMetadata={(event) => {
+              event.currentTarget.playbackRate = 0.72;
+            }}
+            onTimeUpdate={(event) => {
+              const video = event.currentTarget;
+              if (
+                videoReady &&
+                video.duration &&
+                video.currentTime >= video.duration - 0.4
+              ) {
+                setVideoFading(true);
+              }
+            }}
+            onPlaying={() => setVideoReady(true)}
+            onEnded={() => setVisible(false)}
+            onError={() => setVisible(false)}
+          >
+            <source src="/videos/intro-drone.mp4" type="video/mp4" />
+          </motion.video>
+          <div className="absolute inset-0 bg-gradient-to-t from-[#07150E]/90 via-[#07150E]/10 to-[#07150E]/20" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#07150E]/40 via-transparent to-transparent" />
 
-          <div className="relative z-10" />
-
-          <div className="relative z-10 flex flex-col items-center text-center space-y-4 max-w-lg">
-            {/* Logo Scale & Fade */}
+          <div className="absolute inset-0 mx-auto flex w-full max-w-[1440px] items-end px-4 pb-10 sm:px-8 sm:pb-16 lg:px-14 lg:pb-20">
             <motion.div
-              initial={{ scale: 0.78, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="flex items-center justify-center rounded-2xl shadow-2xl"
-            >
-              <MulyoAgungMark size={68} variant="dark" />
-            </motion.div>
-
-            <motion.p
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 0.85, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.1 }}
-              className="text-xs font-semibold uppercase tracking-[0.28em] text-emerald-200"
-            >
-              SELAMAT DATANG DI
-            </motion.p>
-
-            {/* Name Text Reveal */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              className="text-3xl sm:text-5xl font-bold tracking-tight"
+              transition={{ duration: 0.42, delay: 0.12, ease: "easeOut" }}
+              className="w-full max-w-2xl"
             >
-              DESA <span className="text-emerald-300">{displayName}</span>
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 shadow-sm backdrop-blur-md">
+                  <MulyoAgungMark size={32} variant="dark" />
+                </span>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/80">
+                  Selamat datang di
+                </p>
+              </div>
+              <h1 className="mt-5 text-2xl font-semibold tracking-tight text-white drop-shadow-md min-[380px]:text-3xl sm:text-4xl lg:text-5xl">
+                {villageName}
+              </h1>
+              <p className="mt-2 text-sm leading-6 text-white/80 drop-shadow sm:text-base">
+                Mengenal potensi, cerita, dan kehidupan desa.
+              </p>
             </motion.div>
-
-            {/* Tagline */}
-            <motion.p
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 0.92, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.3 }}
-              className="text-sm sm:text-base font-medium text-emerald-100/90"
-            >
-              Mengenal Potensi, Sejarah, dan Layanan Desa.
-            </motion.p>
-
-            {/* Minimalist Progress Bar */}
-            <div className="w-44 h-1 rounded-full bg-white/20 overflow-hidden mt-2">
-              <motion.div
-                initial={{ x: "-100%" }}
-                animate={{ x: "0%" }}
-                transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
-                className="h-full w-full bg-emerald-300 rounded-full"
-              />
-            </div>
           </div>
 
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.75 }}
-            transition={{ duration: 0.4, delay: 0.25 }}
-            className="relative z-10 text-xs font-medium tracking-wide text-emerald-100/80"
-          >
-            Developed by Aether Nusantara
-          </motion.p>
+          <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/20">
+            <motion.div
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: videoReady ? 1 : 0 }}
+              transition={{ duration: 3.35, ease: "linear" }}
+              className="h-full origin-left bg-emerald-300"
+            />
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

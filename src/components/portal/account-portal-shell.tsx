@@ -160,7 +160,7 @@ export function AccountPortalShell({
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
-          className="rounded-lg p-1.5 text-[#7B887F] hover:bg-[#F3F7F4] lg:hidden"
+          className="rounded-lg p-1.5 text-[#7B887F] hover:bg-[#F3F7F4] xl:hidden"
           aria-label="Tutup menu"
         >
           <X className="h-5 w-5" />
@@ -244,31 +244,31 @@ export function AccountPortalShell({
 
   return (
     <div className="min-h-screen bg-[#F5F8F5]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 xl:block">
         {sidebar}
       </aside>
 
       {sidebarOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div className="fixed inset-0 z-50 flex xl:hidden">
           <button
             type="button"
             className="absolute inset-0 bg-[#0B1E14]/45 backdrop-blur-[2px]"
             onClick={() => setSidebarOpen(false)}
             aria-label="Tutup menu"
           />
-          <aside className="relative z-10 h-full w-72 max-w-[85vw] shadow-2xl">
+          <aside className="relative z-10 h-full w-80 max-w-[85vw] shadow-2xl">
             {sidebar}
           </aside>
         </div>
       )}
 
-      <div className="min-h-screen min-w-0 lg:pl-64">
+      <div className="min-h-screen min-w-0 xl:pl-72">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#E4EBE5] bg-white/90 px-4 backdrop-blur-lg sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-xl border border-[#E1E9E3] bg-white p-2 text-[#34463A] hover:bg-[#EAF5EF] lg:hidden"
+              className="rounded-xl border border-[#E1E9E3] bg-white p-2 text-[#34463A] hover:bg-[#EAF5EF] xl:hidden"
               aria-label="Buka menu panel"
               aria-expanded={sidebarOpen}
             >

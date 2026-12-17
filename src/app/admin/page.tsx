@@ -4,6 +4,7 @@ import { requireFeatureSession } from "@/lib/auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AnimatedCounter, Reveal } from "@/components/motion/primitives";
+import { PortalBarChart } from "@/components/portal/portal-bar-chart";
 import { formatDate } from "@/lib/utils";
 import {
   Activity,
@@ -60,8 +61,6 @@ export default async function AdminDashboardPage() {
     SELESAI: complaints.filter((c) => c.status === "SELESAI").length,
     DITOLAK: complaints.filter((c) => c.status === "DITOLAK").length,
   };
-
-  const totalComplaints = complaints.length || 1;
 
   return (
     <div className="space-y-8">
@@ -132,64 +131,37 @@ export default async function AdminDashboardPage() {
 
       {/* Grafik Laporan Pengaduan & Aktivitas Terbaru */}
       <Reveal variant="fade-up">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7 rounded-2xl border border-[#E6ECE7] bg-white p-6 space-y-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-[#1B2921]">
-              Grafik Status Laporan Pengaduan
-            </h2>
-            <span className="text-xs text-[#7B887F]">
-              Total {complaints.length} laporan
-            </span>
-          </div>
-
-          <div className="space-y-4">
-            {[
+      <div className="grid grid-cols-1 gap-6 2xl:grid-cols-12">
+        <div className="2xl:col-span-6">
+          <PortalBarChart
+            title="Grafik Status Pengaduan"
+            description="Jumlah laporan pengaduan pada setiap status."
+            items={[
               {
-                label: "Menunggu Tinjauan",
-                count: statusCounts.MENUNGGU,
+                label: "Menunggu",
+                value: statusCounts.MENUNGGU,
                 color: "bg-amber-500",
               },
               {
-                label: "Sedang Diproses",
-                count: statusCounts.DIPROSES,
+                label: "Diproses",
+                value: statusCounts.DIPROSES,
                 color: "bg-sky-500",
               },
               {
-                label: "Selesai Ditangani",
-                count: statusCounts.SELESAI,
+                label: "Selesai",
+                value: statusCounts.SELESAI,
                 color: "bg-[#176B45]",
               },
               {
                 label: "Ditolak",
-                count: statusCounts.DITOLAK,
+                value: statusCounts.DITOLAK,
                 color: "bg-red-500",
               },
-            ].map((bar) => {
-              const pct = Math.round((bar.count / totalComplaints) * 100);
-              return (
-                <div key={bar.label} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#1B2921]">
-                      {bar.label}
-                    </span>
-                    <span className="text-[#7B887F]">
-                      {bar.count} ({pct}%)
-                    </span>
-                  </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F8FAF7] border border-[#E6ECE7]">
-                    <div
-                      className={`h-full rounded-full ${bar.color}`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+            ]}
+          />
         </div>
 
-        <div className="lg:col-span-5 rounded-2xl border border-[#E6ECE7] bg-white p-6 space-y-4">
+        <div className="h-full rounded-2xl border border-[#E6ECE7] bg-white p-6 space-y-4 2xl:col-span-6">
           <div className="flex items-center gap-2">
             <Activity className="h-4 w-4 text-[#176B45]" />
             <h2 className="text-base font-bold text-[#1B2921]">

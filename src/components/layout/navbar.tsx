@@ -214,7 +214,7 @@ export function Navbar({
         <nav
           aria-label="Navigasi Utama"
           className={cn(
-            "hidden lg:flex items-center gap-0.5 rounded-full p-1 transition-all duration-300",
+            "hidden xl:flex items-center gap-0.5 rounded-full p-1 transition-all duration-300",
             transparentMode
               ? "border border-white/20 bg-white/10 backdrop-blur-md"
               : "border border-[#E6ECE7] bg-[#F3F7F4]/90 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)]"
@@ -390,7 +390,7 @@ export function Navbar({
         </nav>
 
         {/* Right: CTA Button */}
-        <div className="hidden lg:flex items-center">
+        <div className="hidden xl:flex items-center">
           <Button
             asChild
             size="sm"
@@ -416,7 +416,7 @@ export function Navbar({
           type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
           className={cn(
-            "lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors cursor-pointer",
+            "xl:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors cursor-pointer",
             transparentMode
               ? "border-white/25 bg-black/25 backdrop-blur-md text-white hover:bg-white/15"
               : "border-[#E6ECE7] bg-white/90 text-[#1B2921] hover:bg-[#EAF5EF] hover:text-[#176B45]"
@@ -435,7 +435,7 @@ export function Navbar({
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:hidden border-t border-[#E6ECE7] bg-white/95 backdrop-blur-xl text-[#1B2921] overflow-hidden shadow-lg"
+            className="xl:hidden border-t border-[#E6ECE7] bg-white/95 backdrop-blur-xl text-[#1B2921] overflow-hidden shadow-lg"
           >
             <div className="px-4 py-4 space-y-1.5">
               <Link

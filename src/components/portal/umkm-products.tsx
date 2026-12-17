@@ -244,7 +244,10 @@ export function UmkmProductsEditor() {
           </Button>
         </div>
       ) : (
-        <section aria-label="Daftar produk" className="grid gap-5 md:grid-cols-2">
+        <section
+          aria-label="Daftar produk"
+          className="grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+        >
           {products.map((product) => (
             <article
               key={product.id}

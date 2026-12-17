@@ -153,7 +153,7 @@ export function AdminShell({
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
-          className="lg:hidden rounded-lg p-1.5 text-[#7B887F] hover:bg-[#F8FAF7]"
+          className="xl:hidden rounded-lg p-1.5 text-[#7B887F] hover:bg-[#F8FAF7]"
           aria-label="Tutup sidebar"
         >
           <X className="h-5 w-5" />
@@ -232,18 +232,18 @@ export function AdminShell({
   return (
     <div className="min-h-screen flex bg-[#F8FAF7]">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 xl:block">
         {sidebarContent}
       </aside>
 
       {/* Mobile Sidebar */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 flex xl:hidden">
           <div
             className="fixed inset-0 bg-black/40 backdrop-blur-xs"
             onClick={() => setSidebarOpen(false)}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] h-full">
+          <div className="relative z-10 h-full w-80 max-w-[85vw]">
             {sidebarContent}
           </div>
         </div>
@@ -256,7 +256,7 @@ export function AdminShell({
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden rounded-xl border border-[#E6ECE7] p-2 text-[#1B2921] hover:bg-[#F8FAF7]"
+              className="xl:hidden rounded-xl border border-[#E6ECE7] p-2 text-[#1B2921] hover:bg-[#F8FAF7]"
               aria-label="Buka menu"
             >
               <Menu className="h-5 w-5" />
