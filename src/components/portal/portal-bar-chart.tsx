@@ -13,8 +13,8 @@ const chartColors: Record<string, string> = {
 };
 
 const chartWidth = 760;
-const chartHeight = 330;
-const chartPadding = { top: 20, right: 20, bottom: 60, left: 54 };
+const chartHeight = 500;
+const chartPadding = { top: 20, right: 20, bottom: 68, left: 54 };
 const plotHeight = chartHeight - chartPadding.top - chartPadding.bottom;
 const plotWidth = chartWidth - chartPadding.left - chartPadding.right;
 const tickCount = 4;
@@ -61,12 +61,13 @@ export function PortalBarChart({
           Belum ada kategori data untuk ditampilkan.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="w-full min-w-0">
           <svg
             aria-label={`${title}. Total ${total}. Grafik batang berdasarkan jumlah pada setiap kategori.`}
-            className="mx-auto h-auto min-w-[560px] max-w-[880px] w-full"
+            className="block h-auto w-full"
             role="img"
             viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+            preserveAspectRatio="xMidYMid meet"
           >
             <title>{title}</title>
             <desc>
@@ -109,7 +110,7 @@ export function PortalBarChart({
               const fill = chartColors[item.color] || "#176B45";
 
               return (
-                <g key={item.label}>
+                <g key={item.label} aria-label={`${item.label}: ${item.value}`}>
                   <rect
                     x={centerX - barWidth / 2}
                     y={barY}
@@ -118,11 +119,7 @@ export function PortalBarChart({
                     rx="8"
                     fill={fill}
                     opacity="0.9"
-                  >
-                    <title>
-                      {item.label}: {item.value}
-                    </title>
-                  </rect>
+                  />
                   <text
                     x={centerX}
                     y={barHeight > 0 ? Math.max(chartPadding.top + 13, barY - 8) : baseline - 10}

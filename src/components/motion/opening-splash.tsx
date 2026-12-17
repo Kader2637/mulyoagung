@@ -60,7 +60,7 @@ export function OpeningSplash({ villageName = "Desa Mulyo Agung" }: { villageNam
           <div className="absolute inset-0 bg-gradient-to-t from-[#07150E]/90 via-[#07150E]/10 to-[#07150E]/20" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#07150E]/40 via-transparent to-transparent" />
 
-          <div className="absolute inset-0 mx-auto flex w-full max-w-[1440px] items-end px-4 pb-10 sm:px-8 sm:pb-16 lg:px-14 lg:pb-20">
+          <div className="absolute inset-0 mx-auto flex w-full max-w-[1440px] items-end px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-8 lg:px-14">
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
@@ -68,17 +68,17 @@ export function OpeningSplash({ villageName = "Desa Mulyo Agung" }: { villageNam
               className="w-full max-w-2xl"
             >
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 shadow-sm backdrop-blur-md">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 shadow-sm backdrop-blur-md">
                   <MulyoAgungMark size={32} variant="dark" />
                 </span>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/80">
+                <p className="text-[clamp(0.65rem,2.4vw,0.75rem)] font-semibold uppercase tracking-[0.16em] text-white/80 sm:tracking-[0.2em]">
                   Selamat datang di
                 </p>
               </div>
-              <h1 className="mt-5 text-2xl font-semibold tracking-tight text-white drop-shadow-md min-[380px]:text-3xl sm:text-4xl lg:text-5xl">
+              <h1 className="mt-4 break-words text-[clamp(1.75rem,7vw,3rem)] font-semibold leading-tight tracking-tight text-white drop-shadow-md sm:mt-5 sm:text-4xl lg:text-5xl">
                 {villageName}
               </h1>
-              <p className="mt-2 text-sm leading-6 text-white/80 drop-shadow sm:text-base">
+              <p className="mt-2 text-[clamp(0.875rem,2.5vw,1rem)] leading-relaxed text-white/80 drop-shadow">
                 Mengenal potensi, cerita, dan kehidupan desa.
               </p>
             </motion.div>
