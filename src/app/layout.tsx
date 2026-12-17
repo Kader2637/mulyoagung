@@ -16,46 +16,68 @@ const inter = Inter({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "DesaConnect — Membangun Desa, Menghubungkan Masyarakat",
-    template: "%s | DesaConnect",
-  },
-  description:
-    "Platform digital desa modern untuk informasi publik, layanan administrasi, pengaduan masyarakat, peta desa interaktif, dan direktori UMKM lokal.",
-  keywords: [
-    "DesaConnect",
-    "Sistem Informasi Desa",
-    "Pelayanan Publik Desa",
-    "UMKM Desa",
-    "Pengaduan Masyarakat",
-    "Aether Nusantara",
-  ],
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const profile = await prisma.villageProfile.findFirst({
+    select: { villageName: true, description: true },
+  });
+  const villageName = profile?.villageName || "Desa Mulyo Agung";
+  return {
+    title: {
+      default: `${villageName} — Website Resmi`,
+      template: `%s | ${villageName}`,
+    },
+    description:
+      profile?.description ||
+      "Platform digital desa untuk informasi publik, layanan administrasi, pengaduan masyarakat, peta desa interaktif, dan direktori UMKM lokal.",
+    keywords: [
+      villageName,
+      "Sistem Informasi Desa",
+      "Pelayanan Publik Desa",
+      "UMKM Desa",
+      "Pengaduan Masyarakat",
+      "Aether Nusantara",
+    ],
+  };
+}
 
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  let isStaff = false;
+  let portalHref: string | null = null;
   let profile: {
     villageName: string;
     address: string;
     email: string;
     phone: string;
   } | null = null;
+  let historyCategories: { name: string; slug: string }[] = [];
 
   try {
-    const [session, prof] = await Promise.all([
+    const [session, prof, categories] = await Promise.all([
       getSession(),
       prisma.villageProfile.findFirst({
         select: { villageName: true, address: true, email: true, phone: true },
       }),
+      prisma.historyCategory.findMany({
+        where: { isPublished: true },
+        select: { name: true, slug: true },
+        orderBy: { displayOrder: "asc" },
+      }),
     ]);
-    isStaff =
-      session?.role === "ADMIN_DESA" || session?.role === "PETUGAS_DESA";
+    if (session) {
+      portalHref =
+        session.role === "SUPERADMIN" || session.role === "ADMIN_DESA"
+          ? "/superadmin"
+          : session.role === "PETUGAS_DESA"
+            ? "/petugas"
+            : session.role === "UMKM"
+              ? "/umkm-panel"
+              : "/masyarakat";
+    }
     profile = prof;
+    historyCategories = categories;
   } catch {
     // Fallback if DB is unavailable during static build
   }
@@ -67,9 +89,10 @@ export default async function RootLayout({
           <Suspense fallback={null}>
             <RouteProgressBar />
           </Suspense>
-          <OpeningSplash />
+          <OpeningSplash villageName={profile?.villageName} />
           <PublicChrome
-            isStaff={isStaff}
+            portalHref={portalHref}
+            historyCategories={historyCategories}
             villageName={profile?.villageName}
             address={profile?.address}
             email={profile?.email}

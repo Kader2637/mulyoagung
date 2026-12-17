@@ -2,32 +2,134 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Menu, X, ShieldCheck, ArrowRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  ChevronDown,
+  Image,
+  MapPin,
+  Menu,
+  Newspaper,
+  ShieldCheck,
+  UsersRound,
+  X,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BrandLogo } from "./brand-logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const navItems = [
-  { label: "Beranda", href: "/" },
+const navItems: {
+  label: string;
+  href: string;
+  isHistory?: boolean;
+  isInformation?: boolean;
+}[] = [
   { label: "Profil Desa", href: "/profil-desa" },
-  { label: "Potensi", href: "/potensi" },
+  { label: "Sejarah", href: "/sejarah", isHistory: true },
+  { label: "Informasi", href: "#informasi", isInformation: true },
   { label: "Layanan", href: "/layanan" },
   { label: "UMKM", href: "/umkm" },
-  { label: "Berita", href: "/berita" },
-  { label: "Galeri", href: "/galeri" },
   { label: "Pengaduan", href: "/pengaduan" },
 ];
 
-interface NavbarProps {
-  isStaff?: boolean;
+interface InformationItem {
+  label: string;
+  href: string;
+  description: string;
+  icon: LucideIcon;
 }
 
-export function Navbar({ isStaff = false }: NavbarProps) {
+const informationItems: InformationItem[] = [
+  {
+    label: "Perangkat Desa",
+    href: "/perangkat-desa",
+    description: "Kepala desa dan struktur perangkat",
+    icon: UsersRound,
+  },
+  {
+    label: "Potensi Desa",
+    href: "/potensi",
+    description: "Kenali potensi unggulan desa",
+    icon: MapPin,
+  },
+  {
+    label: "Berita",
+    href: "/berita",
+    description: "Kabar dan agenda terbaru",
+    icon: Newspaper,
+  },
+  {
+    label: "Galeri",
+    href: "/galeri",
+    description: "Dokumentasi kegiatan desa",
+    icon: Image,
+  },
+];
+
+function InformationMenuLink({
+  item,
+  active,
+  onNavigate,
+}: {
+  item: InformationItem;
+  active: boolean;
+  onNavigate?: () => void;
+}) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      className={cn(
+        "group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors",
+        active ? "bg-[#EAF5EF]" : "hover:bg-[#F3F7F4]"
+      )}
+    >
+      <span
+        className={cn(
+          "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+          active
+            ? "bg-white text-[#176B45]"
+            : "bg-[#EAF5EF] text-[#176B45] group-hover:bg-white"
+        )}
+      >
+        <Icon className="h-4 w-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-[#1B2921]">
+          {item.label}
+        </span>
+        <span className="mt-0.5 block text-xs leading-relaxed text-[#7B887F]">
+          {item.description}
+        </span>
+      </span>
+      <ArrowUpRight className="h-4 w-4 shrink-0 text-[#9AA89E] transition-colors group-hover:text-[#176B45]" />
+    </Link>
+  );
+}
+
+interface NavbarProps {
+  portalHref: string | null;
+  villageName?: string;
+  historyCategories: { name: string; slug: string }[];
+}
+
+export function Navbar({
+  portalHref,
+  villageName,
+  historyCategories,
+}: NavbarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<
+    "history" | "information" | null
+  >(null);
+  const dropdownCloseTimer = useRef<number | null>(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -36,11 +138,60 @@ export function Navbar({ isStaff = false }: NavbarProps) {
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (dropdownCloseTimer.current !== null) {
+        window.clearTimeout(dropdownCloseTimer.current);
+      }
+    };
   }, []);
+
+  const showDropdown = (dropdown: "history" | "information") => {
+    if (dropdownCloseTimer.current !== null) {
+      window.clearTimeout(dropdownCloseTimer.current);
+      dropdownCloseTimer.current = null;
+    }
+    setOpenDropdown(dropdown);
+  };
+  const scheduleDropdownClose = () => {
+    if (dropdownCloseTimer.current !== null) {
+      window.clearTimeout(dropdownCloseTimer.current);
+    }
+    dropdownCloseTimer.current = window.setTimeout(() => {
+      setOpenDropdown(null);
+      dropdownCloseTimer.current = null;
+    }, 250);
+  };
+  const closeDropdown = () => {
+    if (dropdownCloseTimer.current !== null) {
+      window.clearTimeout(dropdownCloseTimer.current);
+      dropdownCloseTimer.current = null;
+    }
+    setOpenDropdown(null);
+  };
 
   const isHome = pathname === "/";
   const transparentMode = isHome && !scrolled;
+  const isActiveHref = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
+  const dropdownSummaryClass = (isActive: boolean) =>
+    cn(
+      "inline-flex h-8.5 cursor-pointer list-none items-center gap-1 rounded-full px-3 xl:px-3.5 text-[13px] whitespace-nowrap transition-all [&::-webkit-details-marker]:hidden",
+      isActive
+        ? "bg-[#176B45] text-white font-semibold shadow-sm"
+        : transparentMode
+          ? "font-medium text-white/85 hover:bg-white/15 hover:text-white"
+          : "font-medium text-[#1B2921]/75 hover:bg-white hover:text-[#176B45]"
+    );
+  const desktopLinkClass = (isActive: boolean) =>
+    cn(
+      "inline-flex h-8.5 items-center justify-center rounded-full px-3 xl:px-3.5 text-[13px] transition-all duration-200 whitespace-nowrap",
+      isActive
+        ? "font-semibold shadow-sm"
+        : transparentMode
+          ? "font-medium text-white/85 hover:bg-white/15 hover:text-white"
+          : "font-medium text-[#1B2921]/75 hover:bg-white hover:text-[#176B45] hover:shadow-xs"
+    );
 
   return (
     <header
@@ -54,7 +205,10 @@ export function Navbar({ isStaff = false }: NavbarProps) {
     >
       <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Left: Logo */}
-        <BrandLogo variant={transparentMode ? "dark" : "light"} />
+        <BrandLogo
+          variant={transparentMode ? "dark" : "light"}
+          villageName={villageName}
+        />
 
         {/* Center: Segmented Glass Pill Dock */}
         <nav
@@ -66,12 +220,155 @@ export function Navbar({ isStaff = false }: NavbarProps) {
               : "border border-[#E6ECE7] bg-[#F3F7F4]/90 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)]"
           )}
         >
+          <Link
+            href="/"
+            style={
+              isHome
+                ? transparentMode
+                  ? { backgroundColor: "#FFFFFF", color: "#176B45" }
+                  : { backgroundColor: "#176B45", color: "#FFFFFF" }
+                : undefined
+            }
+            className={cn(
+              "inline-flex h-8.5 items-center justify-center rounded-full px-3 xl:px-3.5 text-[13px] transition-all duration-200 whitespace-nowrap",
+              isHome
+                ? "font-semibold shadow-sm"
+                : transparentMode
+                  ? "font-medium text-white/85 hover:bg-white/15 hover:text-white"
+                  : "font-medium text-[#1B2921]/75 hover:bg-white hover:text-[#176B45] hover:shadow-xs"
+            )}
+          >
+            Beranda
+          </Link>
           {navItems.map((item) => {
-            const isActive =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname === item.href ||
-                  pathname.startsWith(item.href + "/");
+            const isActive = isActiveHref(item.href);
+            if (item.isHistory) {
+              return (
+                <div
+                  key={item.href}
+                  className="group relative"
+                  onMouseEnter={() => showDropdown("history")}
+                  onMouseLeave={scheduleDropdownClose}
+                  onFocusCapture={() => showDropdown("history")}
+                  onBlurCapture={scheduleDropdownClose}
+                >
+                  <Link
+                    href={item.href}
+                    onClick={closeDropdown}
+                    aria-haspopup="true"
+                    aria-expanded={openDropdown === "history"}
+                    className={dropdownSummaryClass(isActive)}
+                  >
+                    {item.label}
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 transition-transform",
+                        openDropdown === "history" && "rotate-180"
+                      )}
+                    />
+                  </Link>
+                  <div
+                    className={cn(
+                      "absolute left-0 top-full z-50 w-72 rounded-2xl border border-[#E6ECE7] bg-white p-2.5 text-[#1B2921] shadow-[0_20px_50px_-12px_rgba(11,30,20,0.22)] transition-opacity duration-150",
+                      openDropdown === "history"
+                        ? "visible pointer-events-auto opacity-100"
+                        : "invisible pointer-events-none opacity-0"
+                    )}
+                  >
+                    <div className="border-b border-[#EDF1EE] px-3 pb-3 pt-2">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#176B45]">
+                        Arsip Desa
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#7B887F]">
+                        Jelajahi cerita dan catatan sejarah desa.
+                      </p>
+                    </div>
+                    <Link
+                      href="/sejarah"
+                      className="group mt-2 flex items-center gap-3 rounded-xl bg-[#F3F7F4] px-3 py-3 transition-colors hover:bg-[#EAF5EF]"
+                    >
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#176B45]">
+                        <BookOpen className="h-4 w-4" />
+                      </span>
+                      <span className="flex-1 text-sm font-semibold text-[#1B2921]">
+                        Semua Sejarah
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 text-[#9AA89E] transition-colors group-hover:text-[#176B45]" />
+                    </Link>
+                    <div className="mt-1 space-y-0.5">
+                      {historyCategories.map((category) => (
+                        <Link
+                          key={category.slug}
+                          href={`/sejarah/${category.slug}`}
+                          onClick={closeDropdown}
+                          className="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[#58665D] transition-colors hover:bg-[#F3F7F4] hover:text-[#176B45]"
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#B5C4B9] group-hover:bg-[#176B45]" />
+                          <span className="flex-1">{category.name}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 text-transparent transition-colors group-hover:text-[#176B45]" />
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+            if (item.isInformation) {
+              return (
+                <div
+                  key={item.href}
+                  className="group relative"
+                  onMouseEnter={() => showDropdown("information")}
+                  onMouseLeave={scheduleDropdownClose}
+                  onFocusCapture={() => showDropdown("information")}
+                  onBlurCapture={scheduleDropdownClose}
+                >
+                  <button
+                    type="button"
+                    aria-haspopup="true"
+                    aria-expanded={openDropdown === "information"}
+                    className={dropdownSummaryClass(
+                      informationItems.some((link) => isActiveHref(link.href))
+                    )}
+                  >
+                    {item.label}
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 transition-transform",
+                        openDropdown === "information" && "rotate-180"
+                      )}
+                    />
+                  </button>
+                  <div
+                    className={cn(
+                      "absolute right-0 top-full z-50 w-80 rounded-2xl border border-[#E6ECE7] bg-white p-2.5 text-[#1B2921] shadow-[0_20px_50px_-12px_rgba(11,30,20,0.22)] transition-opacity duration-150",
+                      openDropdown === "information"
+                        ? "visible pointer-events-auto opacity-100"
+                        : "invisible pointer-events-none opacity-0"
+                    )}
+                  >
+                    <div className="border-b border-[#EDF1EE] px-3 pb-3 pt-2">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#176B45]">
+                        Jelajahi Desa
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#7B887F]">
+                        Informasi, kabar, dan dokumentasi desa.
+                      </p>
+                    </div>
+                    <div className="mt-2 space-y-1">
+                      {informationItems.map((link) => (
+                        <InformationMenuLink
+                          key={link.href}
+                          item={link}
+                          active={isActiveHref(link.href)}
+                          onNavigate={closeDropdown}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
 
             return (
               <Link
@@ -84,14 +381,7 @@ export function Navbar({ isStaff = false }: NavbarProps) {
                       : { backgroundColor: "#176B45", color: "#FFFFFF" }
                     : undefined
                 }
-                className={cn(
-                  "inline-flex h-8.5 items-center justify-center rounded-full px-3 xl:px-3.5 text-[13px] transition-all duration-200 whitespace-nowrap",
-                  isActive
-                    ? "font-semibold shadow-sm"
-                    : transparentMode
-                    ? "font-medium text-white/85 hover:bg-white/15 hover:text-white"
-                    : "font-medium text-[#1B2921]/75 hover:bg-white hover:text-[#176B45] hover:shadow-xs"
-                )}
+                className={desktopLinkClass(isActive)}
               >
                 {item.label}
               </Link>
@@ -111,10 +401,10 @@ export function Navbar({ isStaff = false }: NavbarProps) {
                 : "bg-[#176B45] text-white hover:bg-[#135838] ring-1 ring-[#176B45]/15 hover:shadow-md"
             )}
           >
-            <Link href={isStaff ? "/admin" : "/masuk"}>
+            <Link href={portalHref || "/masuk"}>
               <ShieldCheck className="h-4 w-4" />
-              <span>Dashboard Admin</span>
-              {!isStaff && (
+              <span>{portalHref ? "Buka Panel" : "Masuk"}</span>
+              {!portalHref && (
                 <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               )}
             </Link>
@@ -148,13 +438,89 @@ export function Navbar({ isStaff = false }: NavbarProps) {
             className="lg:hidden border-t border-[#E6ECE7] bg-white/95 backdrop-blur-xl text-[#1B2921] overflow-hidden shadow-lg"
           >
             <div className="px-4 py-4 space-y-1.5">
+              <Link
+                href="/"
+                onClick={() => setMobileOpen(false)}
+                style={
+                  isHome
+                    ? { backgroundColor: "#176B45", color: "#FFFFFF" }
+                    : undefined
+                }
+                className={cn(
+                  "flex items-center justify-between rounded-full px-4 py-2.5 text-sm transition-colors",
+                  isHome
+                    ? "font-semibold shadow-xs"
+                    : "font-medium text-[#1B2921]/80 hover:bg-[#EAF5EF]/70 hover:text-[#176B45]"
+                )}
+              >
+                Beranda
+                {isHome && <span className="h-2 w-2 rounded-full bg-emerald-300" />}
+              </Link>
               {navItems.map((item) => {
-                const isActive =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname === item.href ||
-                      pathname.startsWith(item.href + "/");
-
+                const isActive = isActiveHref(item.href);
+                if (item.isHistory) {
+                  return (
+                    <details key={item.href} className="group rounded-xl">
+                      <summary
+                        className={cn(
+                          "flex cursor-pointer list-none items-center justify-between rounded-full px-4 py-2.5 text-sm transition-colors [&::-webkit-details-marker]:hidden",
+                          isActive
+                            ? "font-semibold text-[#176B45] bg-[#EAF5EF]/70"
+                            : "font-medium text-[#1B2921]/80 hover:bg-[#EAF5EF]/70 hover:text-[#176B45]"
+                        )}
+                      >
+                        <span>{item.label}</span>
+                        <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+                      </summary>
+                      <div className="ml-4 mt-1 border-l border-[#E6ECE7] pl-3">
+                        <Link
+                          href="/sejarah"
+                          onClick={() => setMobileOpen(false)}
+                          className="block rounded-lg px-3 py-2 text-sm font-semibold text-[#1B2921]/75 hover:bg-[#EAF5EF] hover:text-[#176B45]"
+                        >
+                          Semua Sejarah
+                        </Link>
+                        {historyCategories.map((category) => (
+                          <Link
+                            key={category.slug}
+                            href={`/sejarah/${category.slug}`}
+                            onClick={() => setMobileOpen(false)}
+                            className="block rounded-lg px-3 py-2 text-sm text-[#1B2921]/75 hover:bg-[#EAF5EF] hover:text-[#176B45]"
+                          >
+                            {category.name}
+                          </Link>
+                        ))}
+                      </div>
+                    </details>
+                  );
+                }
+                if (item.isInformation) {
+                  return (
+                    <details key={item.href} className="group rounded-xl">
+                      <summary
+                        className={cn(
+                          "flex cursor-pointer list-none items-center justify-between rounded-full px-4 py-2.5 text-sm transition-colors [&::-webkit-details-marker]:hidden",
+                          informationItems.some((link) => isActiveHref(link.href))
+                            ? "font-semibold text-[#176B45] bg-[#EAF5EF]/70"
+                            : "font-medium text-[#1B2921]/80 hover:bg-[#EAF5EF]/70 hover:text-[#176B45]"
+                        )}
+                      >
+                        <span>{item.label}</span>
+                        <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+                      </summary>
+                      <div className="ml-4 mt-1 space-y-1 border-l border-[#E6ECE7] pl-3">
+                        {informationItems.map((link) => (
+                          <InformationMenuLink
+                            key={link.href}
+                            item={link}
+                            active={isActiveHref(link.href)}
+                            onNavigate={() => setMobileOpen(false)}
+                          />
+                        ))}
+                      </div>
+                    </details>
+                  );
+                }
                 return (
                   <Link
                     key={item.href}
@@ -172,10 +538,8 @@ export function Navbar({ isStaff = false }: NavbarProps) {
                         : "font-medium text-[#1B2921]/80 hover:bg-[#EAF5EF]/70 hover:text-[#176B45]"
                     )}
                   >
-                    <span>{item.label}</span>
-                    {isActive && (
-                      <span className="h-2 w-2 rounded-full bg-emerald-300" />
-                    )}
+                    {item.label}
+                    {isActive && <span className="h-2 w-2 rounded-full bg-emerald-300" />}
                   </Link>
                 );
               })}
@@ -186,11 +550,11 @@ export function Navbar({ isStaff = false }: NavbarProps) {
                   size="default"
                 >
                   <Link
-                    href={isStaff ? "/admin" : "/masuk"}
+                    href={portalHref || "/masuk"}
                     onClick={() => setMobileOpen(false)}
                   >
                     <ShieldCheck className="h-4 w-4" />
-                    Dashboard Admin
+                    {portalHref ? "Buka Panel" : "Masuk"}
                   </Link>
                 </Button>
               </div>

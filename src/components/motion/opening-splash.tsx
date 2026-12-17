@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { DesaConnectMark } from "@/components/layout/brand-logo";
+import { MulyoAgungMark } from "@/components/layout/brand-logo";
 
-export function OpeningSplash() {
+export function OpeningSplash({ villageName = "Desa Mulyo Agung" }: { villageName?: string }) {
   const prefersReduced = useReducedMotion();
   const [visible, setVisible] = useState(!prefersReduced);
+  const displayName = villageName.replace(/^Desa\s+/i, "").toUpperCase();
 
   useEffect(() => {
     if (prefersReduced) return;
@@ -20,7 +21,7 @@ export function OpeningSplash() {
     <AnimatePresence>
       {visible && !prefersReduced && (
         <motion.div
-          key="desaconnect-cinematic-splash"
+          key="mulyoagung-cinematic-splash"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
@@ -46,7 +47,7 @@ export function OpeningSplash() {
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className="flex items-center justify-center rounded-2xl shadow-2xl"
             >
-              <DesaConnectMark size={68} variant="dark" />
+              <MulyoAgungMark size={68} variant="dark" />
             </motion.div>
 
             <motion.p
@@ -65,7 +66,7 @@ export function OpeningSplash() {
               transition={{ duration: 0.4, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
               className="text-3xl sm:text-5xl font-bold tracking-tight"
             >
-              DESA<span className="text-emerald-300">CONNECT</span>
+              DESA <span className="text-emerald-300">{displayName}</span>
             </motion.div>
 
             {/* Tagline */}
@@ -75,7 +76,7 @@ export function OpeningSplash() {
               transition={{ duration: 0.4, delay: 0.3 }}
               className="text-sm sm:text-base font-medium text-emerald-100/90"
             >
-              Membangun Desa, Menghubungkan Masyarakat.
+              Mengenal Potensi, Sejarah, dan Layanan Desa.
             </motion.p>
 
             {/* Minimalist Progress Bar */}

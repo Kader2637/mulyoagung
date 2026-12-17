@@ -11,10 +11,10 @@ interface FooterProps {
 }
 
 export function Footer({
-  villageName = "Desa Sukamaju",
-  address = "Jl. Raya Desa Sukamaju No. 12, Kec. Cibiru, Kab. Bandung",
-  email = "kontak@desasukamaju.id",
-  phone = "(022) 7801-234",
+  villageName = "Desa Mulyo Agung",
+  address = "Alamat resmi Desa Mulyo Agung",
+  email = "kontak@mulyoagung.desa.id",
+  phone = "Telepon kantor desa",
 }: FooterProps) {
   return (
     <footer className="mt-auto bg-[#0B1E14] text-white border-t border-white/10">
@@ -23,7 +23,7 @@ export function Footer({
           <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
             {/* Brand & Description */}
             <div className="space-y-4">
-              <BrandLogo variant="dark" />
+              <BrandLogo variant="dark" villageName={villageName} />
               <p className="text-sm leading-relaxed text-emerald-100/75">
                 Platform digital desa untuk menghubungkan masyarakat dengan
                 pemerintah {villageName}, mempermudah akses informasi, pelayanan
@@ -69,6 +69,7 @@ export function Footer({
                 {[
                   { label: "Beranda", href: "/" },
                   { label: "Profil & Sejarah Desa", href: "/profil-desa" },
+                  { label: "Perangkat Desa", href: "/perangkat-desa" },
                   { label: "Peta Interaktif", href: "/#peta-desa" },
                   { label: "Direktori UMKM", href: "/umkm" },
                   { label: "Berita & Agenda", href: "/berita" },
@@ -133,7 +134,7 @@ export function Footer({
 
           <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-emerald-100/60 sm:flex-row">
             <p>
-              © {new Date().getFullYear()} {villageName} — DesaConnect. Hak
+              © {new Date().getFullYear()} {villageName}. Hak
               cipta dilindungi.
             </p>
             <p className="font-medium text-emerald-100/80">

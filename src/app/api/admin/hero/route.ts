@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireStaffSession } from "@/lib/auth";
+import { requireFeatureSession } from "@/lib/auth";
 import { z } from "zod";
 
 const heroSlideSchema = z.object({
@@ -14,7 +14,7 @@ const heroSlideSchema = z.object({
 });
 
 export async function GET() {
-  const session = await requireStaffSession();
+  const session = await requireFeatureSession("hero");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const slides = await prisma.heroSlide.findMany({
@@ -24,7 +24,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await requireStaffSession();
+  const session = await requireFeatureSession("hero");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();

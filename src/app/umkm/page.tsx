@@ -11,14 +11,23 @@ import { ArrowRight, MapPin, Phone, Tag } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function UmkmPage() {
-  const [umkms, categories] = await Promise.all([
+  const [umkms, categories, profile] = await Promise.all([
     prisma.umkm.findMany({
       where: { isActive: true },
-      include: { category: true },
+      include: {
+        category: true,
+        catalogItems: {
+          where: { isAvailable: true },
+          orderBy: { createdAt: "desc" },
+          take: 3,
+        },
+      },
       orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
     }),
     prisma.umkmCategory.findMany({ orderBy: { name: "asc" } }),
+    prisma.villageProfile.findFirst({ select: { villageName: true } }),
   ]);
+  const villageName = profile?.villageName || "Desa Mulyo Agung";
 
   const spotlight = umkms.find((u) => u.isFeatured) || umkms[0];
 
@@ -85,7 +94,7 @@ export default async function UmkmPage() {
                   <a
                     href={formatWhatsAppLink(
                       spotlight.whatsapp,
-                      `Halo ${spotlight.name}, saya tertarik dengan produk Anda di DesaConnect.`
+                      `Halo ${spotlight.name}, saya tertarik dengan produk Anda di ${villageName}.`
                     )}
                     target="_blank"
                     rel="noreferrer"
@@ -105,7 +114,7 @@ export default async function UmkmPage() {
           </div>
         )}
 
-        <UmkmExplorer umkms={umkms} categories={categories} />
+        <UmkmExplorer umkms={umkms} categories={categories} villageName={villageName} />
       </section>
     </main>
   );

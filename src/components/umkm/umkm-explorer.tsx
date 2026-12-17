@@ -18,15 +18,18 @@ interface UmkmItem {
   location: string;
   whatsapp: string;
   imageUrl: string | null;
+  catalogItems: Array<{ id: string; name: string; price: number | null }>;
   category: { id: string; name: string; slug: string };
 }
 
 export function UmkmExplorer({
   umkms,
   categories,
+  villageName = "Desa Mulyo Agung",
 }: {
   umkms: UmkmItem[];
   categories: { id: string; name: string; slug: string }[];
+  villageName?: string;
 }) {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
@@ -155,6 +158,34 @@ export function UmkmExplorer({
                 <p className="mt-1.5 text-sm text-[#7B887F] line-clamp-2 flex-1">
                   {item.description}
                 </p>
+                {item.catalogItems.length > 0 && (
+                  <div className="mt-3 rounded-xl bg-[#F8FAF7] p-3">
+                    <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[#176B45]">
+                      Produk tersedia
+                    </p>
+                    <ul className="space-y-1.5">
+                      {item.catalogItems.slice(0, 2).map((product) => (
+                        <li
+                          key={product.id}
+                          className="flex items-start justify-between gap-2 text-xs"
+                        >
+                          <span className="line-clamp-1 text-[#58665D]">
+                            {product.name}
+                          </span>
+                          {product.price !== null && (
+                            <span className="shrink-0 font-semibold text-[#176B45]">
+                              {new Intl.NumberFormat("id-ID", {
+                                style: "currency",
+                                currency: "IDR",
+                                maximumFractionDigits: 0,
+                              }).format(product.price)}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 <div className="mt-4 pt-4 border-t border-[#E6ECE7] flex items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-1 text-xs text-[#7B887F] truncate">
@@ -164,7 +195,7 @@ export function UmkmExplorer({
                   <a
                     href={formatWhatsAppLink(
                       item.whatsapp,
-                      `Halo ${item.name}, saya tertarik dengan produk Anda di DesaConnect.`
+                      `Halo ${item.name}, saya tertarik dengan produk Anda di ${villageName}.`
                     )}
                     target="_blank"
                     rel="noreferrer"

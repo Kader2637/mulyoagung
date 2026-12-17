@@ -593,7 +593,7 @@ export default function AdminPetaPage() {
                   <Label>Nama Wilayah / Layer</Label>
                   <Input
                     required
-                    placeholder="Contoh: Batas Resmi Desa Sukamaju"
+                    placeholder="Contoh: Batas Resmi Desa Mulyo Agung"
                     value={boundForm.name}
                     onChange={(e) =>
                       setBoundForm({ ...boundForm, name: e.target.value })

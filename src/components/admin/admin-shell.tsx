@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import {
@@ -23,42 +23,50 @@ import {
   Settings,
   Store,
   X,
+  Shield,
+  Landmark,
 } from "lucide-react";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { SessionPayload } from "@/lib/auth";
+import { ADMIN_FEATURES, type AdminFeatureKey } from "@/lib/admin-features";
 
 const ADMIN_GROUPS = [
   {
     group: "Utama",
-    items: [{ label: "Dashboard", href: "/admin", icon: LayoutDashboard }],
+    items: [
+      { label: "Dashboard", href: "/admin", icon: LayoutDashboard, feature: "dashboard" },
+    ],
   },
   {
     group: "Konten & Publikasi",
     items: [
-      { label: "Hero Slideshow", href: "/admin/hero", icon: Film },
-      { label: "Berita", href: "/admin/berita", icon: Newspaper },
-      { label: "Pengumuman", href: "/admin/pengumuman", icon: Megaphone },
-      { label: "Agenda Desa", href: "/admin/agenda", icon: CalendarDays },
-      { label: "Galeri Desa", href: "/admin/galeri", icon: ImageIcon },
-      { label: "Potensi Desa", href: "/admin/potensi", icon: Compass },
-      { label: "Data UMKM", href: "/admin/umkm", icon: Store },
+      { label: "Hero Slideshow", href: "/admin/hero", icon: Film, feature: "hero" },
+      { label: "Berita", href: "/admin/berita", icon: Newspaper, feature: "news" },
+      { label: "Pengumuman", href: "/admin/pengumuman", icon: Megaphone, feature: "announcements" },
+      { label: "Agenda Desa", href: "/admin/agenda", icon: CalendarDays, feature: "agendas" },
+      { label: "Galeri Desa", href: "/admin/galeri", icon: ImageIcon, feature: "gallery" },
+      { label: "Potensi Desa", href: "/admin/potensi", icon: Compass, feature: "potentials" },
+      { label: "Data UMKM", href: "/admin/umkm", icon: Store, feature: "umkm" },
+      { label: "Sejarah Desa", href: "/admin/sejarah", icon: Landmark, feature: "history" },
+      { label: "Struktur Perangkat", href: "/admin/perangkat", icon: Landmark, superadminOnly: true },
     ],
   },
   {
     group: "Layanan & Wilayah",
     items: [
-      { label: "Pengaduan", href: "/admin/pengaduan", icon: MessageSquareWarning },
-      { label: "Layanan Admin", href: "/admin/layanan", icon: FileText },
-      { label: "Peta Lokasi", href: "/admin/peta", icon: MapPin },
+      { label: "Pengaduan", href: "/admin/pengaduan", icon: MessageSquareWarning, feature: "complaints" },
+      { label: "Layanan Admin", href: "/admin/layanan", icon: FileText, feature: "services" },
+      { label: "Peta Lokasi", href: "/admin/peta", icon: MapPin, feature: "map" },
     ],
   },
   {
     group: "Sistem",
     items: [
-      { label: "Statistik", href: "/admin/statistik", icon: BarChart3 },
-      { label: "Pengaturan", href: "/admin/pengaturan", icon: Settings },
+      { label: "Statistik", href: "/admin/statistik", icon: BarChart3, feature: "statistics" },
+      { label: "Pengaturan", href: "/admin/pengaturan", icon: Settings, feature: "settings" },
+      { label: "Akses Fitur", href: "/admin/akses-fitur", icon: Shield, superadminOnly: true },
     ],
   },
 ];
@@ -66,19 +74,70 @@ const ADMIN_GROUPS = [
 export function AdminShell({
   session,
   children,
+  basePath = "/admin",
+  villageName,
 }: {
   session: SessionPayload;
   children: React.ReactNode;
+  basePath?: "/admin" | "/superadmin" | "/petugas";
+  villageName?: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [enabledFeatures, setEnabledFeatures] = useState<Set<string>>(
+    () =>
+      session.role === "SUPERADMIN"
+        ? new Set(ADMIN_FEATURES.map((feature) => feature.key))
+        : new Set()
+  );
+  const [featuresLoading, setFeaturesLoading] = useState(session.role !== "SUPERADMIN");
 
-  const currentItem = ADMIN_GROUPS.flatMap((g) => g.items).find((item) =>
-    item.href === "/admin"
-      ? pathname === "/admin"
+  useEffect(() => {
+    if (session.role === "SUPERADMIN") return;
+
+    fetch("/api/admin/features")
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Gagal memuat hak akses fitur");
+        setEnabledFeatures(new Set(data.features as AdminFeatureKey[]));
+      })
+      .catch((error: unknown) => {
+        toast.error(error instanceof Error ? error.message : "Gagal memuat hak akses fitur");
+      })
+      .finally(() => setFeaturesLoading(false));
+  }, [session.role]);
+
+  const portalGroups = ADMIN_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.map((item) => ({
+      ...item,
+      href: item.href.replace(/^\/admin/, basePath),
+    })),
+  }));
+  const visibleGroups = portalGroups.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => {
+      if ("superadminOnly" in item && item.superadminOnly) {
+        return session.role === "SUPERADMIN";
+      }
+      return !("feature" in item) || !item.feature || enabledFeatures.has(item.feature);
+    }),
+  })).filter((group) => group.items.length > 0);
+
+  const currentItem = portalGroups.flatMap((g) => g.items).find((item) =>
+    item.href === basePath
+      ? pathname === basePath
       : pathname.startsWith(item.href)
   );
+  const restrictedItem =
+    currentItem &&
+    (("superadminOnly" in currentItem &&
+      currentItem.superadminOnly &&
+      session.role !== "SUPERADMIN") ||
+      ("feature" in currentItem &&
+        currentItem.feature !== undefined &&
+        !enabledFeatures.has(currentItem.feature)));
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -90,7 +149,7 @@ export function AdminShell({
   const sidebarContent = (
     <div className="flex h-full flex-col bg-white border-r border-[#E6ECE7]">
       <div className="flex h-16 shrink-0 items-center justify-between px-5 border-b border-[#E6ECE7]">
-        <BrandLogo />
+        <BrandLogo villageName={villageName} />
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
@@ -102,7 +161,7 @@ export function AdminShell({
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-        {ADMIN_GROUPS.map((section) => (
+        {visibleGroups.map((section) => (
           <div key={section.group} className="space-y-1">
             <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-[#7B887F]">
               {section.group}
@@ -203,7 +262,7 @@ export function AdminShell({
               <Menu className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2 text-sm">
-              <span className="text-[#7B887F] hidden sm:inline">Admin Panel</span>
+              <span className="text-[#7B887F] hidden sm:inline">{session.roleName} Panel</span>
               <span className="text-[#7B887F] hidden sm:inline">/</span>
               <span className="font-semibold text-[#1B2921]">
                 {currentItem?.label || "Dashboard"}
@@ -217,7 +276,17 @@ export function AdminShell({
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          {children}
+          {featuresLoading ? (
+            <div className="rounded-2xl border border-[#E6ECE7] bg-white p-8 text-center text-sm text-[#7B887F]">
+              Memuat hak akses fitur...
+            </div>
+          ) : restrictedItem ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center text-sm text-amber-900">
+              Fitur ini sedang dinonaktifkan untuk role {session.roleName}.
+            </div>
+          ) : (
+            children
+          )}
         </main>
       </div>
     </div>

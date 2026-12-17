@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { requireFeatureSession } from "@/lib/auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AnimatedCounter, Reveal } from "@/components/motion/primitives";
@@ -17,6 +18,15 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
+  const session = await requireFeatureSession("dashboard");
+  if (!session) {
+    return (
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center text-sm text-amber-900">
+        Fitur dashboard sedang dinonaktifkan untuk role Anda.
+      </div>
+    );
+  }
+
   const [
     newsCount,
     umkmCount,

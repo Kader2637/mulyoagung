@@ -1,51 +1,64 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { BrandLogo } from "@/components/layout/brand-logo";
+import { LockKeyhole } from "lucide-react";
+import { PublicAuthLayout } from "@/components/auth/public-auth-layout";
 import { LoginForm } from "@/components/auth/login-form";
-import { ArrowLeft } from "lucide-react";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-export default async function MasukPage() {
+export default async function MasukPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const { next } = await searchParams;
+  const redirectTo =
+    next?.startsWith("/") && !next.startsWith("//") && !next.includes("\\")
+      ? next
+      : undefined;
   const session = await getSession();
-  if (session?.role === "ADMIN_DESA" || session?.role === "PETUGAS_DESA") {
-    redirect("/admin");
+  if (session) {
+    redirect(
+      redirectTo ||
+        (session.role === "SUPERADMIN" || session.role === "ADMIN_DESA"
+          ? "/superadmin"
+          : session.role === "PETUGAS_DESA"
+            ? "/petugas"
+            : session.role === "UMKM"
+              ? "/umkm-panel"
+              : "/masyarakat")
+    );
   }
+  const profile = await prisma.villageProfile.findFirst({
+    select: { villageName: true },
+  });
 
   return (
-    <div className="min-h-screen flex flex-col justify-center bg-[#F8FAF7] px-4 py-12">
-      <div className="mx-auto w-full max-w-md space-y-6">
-        <div className="flex items-center justify-between">
-          <BrandLogo />
+    <PublicAuthLayout
+      villageName={profile?.villageName}
+      eyebrow="Akses akun"
+      title="Selamat datang kembali"
+      description="Masuk dengan akun terdaftar untuk melanjutkan."
+      icon={LockKeyhole}
+    >
+      <div className="space-y-6">
+        <LoginForm redirectTo={redirectTo} />
+        <p className="text-center text-sm text-[#7B887F]">
+          Belum punya akun?{" "}
           <Link
-            href="/"
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#7B887F] hover:text-[#176B45]"
+            href={
+              redirectTo
+                ? `/daftar?next=${encodeURIComponent(redirectTo)}`
+                : "/daftar"
+            }
+            className="font-semibold text-[#176B45] hover:underline"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Beranda
+            Daftar sebagai warga
           </Link>
-        </div>
-
-        <div className="rounded-3xl border border-[#E6ECE7] bg-white p-6 sm:p-8 shadow-sm space-y-6">
-          <div className="space-y-1.5">
-            <h1 className="text-2xl font-bold text-[#1B2921]">
-              Portal Perangkat Desa
-            </h1>
-            <p className="text-sm text-[#7B887F]">
-              Masuk untuk mengelola berita, pengaduan masyarakat, UMKM, peta
-              lokasi, dan layanan administrasi.
-            </p>
-          </div>
-
-          <LoginForm />
-        </div>
-
-        <p className="text-center text-xs text-[#7B887F]">
-          DesaConnect — Developed by{" "}
-          <span className="font-semibold text-[#176B45]">Aether Nusantara</span>
         </p>
       </div>
-    </div>
+    </PublicAuthLayout>
   );
 }

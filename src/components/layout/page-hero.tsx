@@ -18,6 +18,7 @@ interface PageHeroProps {
   backgroundImage?: string;
   focalClass?: string;
   rightSlot?: ReactNode;
+  compact?: boolean;
 }
 
 export function PageHero({
@@ -28,6 +29,7 @@ export function PageHero({
   backgroundImage = "/images/hero-profil.jpg",
   focalClass = "object-center",
   rightSlot,
+  compact = false,
 }: PageHeroProps) {
   const ref = useRef<HTMLElement>(null);
   const prefersReduced = useReducedMotion();
@@ -40,7 +42,9 @@ export function PageHero({
   return (
     <section
       ref={ref}
-      className="relative min-h-[340px] sm:min-h-[400px] w-full overflow-hidden bg-[#0B1E14] text-white flex items-end"
+      className={`relative w-full overflow-hidden bg-[#0B1E14] text-white flex items-end ${
+        compact ? "min-h-[280px] sm:min-h-[320px]" : "min-h-[340px] sm:min-h-[400px]"
+      }`}
     >
       {/* Single Unique Hero Image with Parallax + Subtle Ken Burns Motion */}
       <motion.div
@@ -64,7 +68,11 @@ export function PageHero({
         className="absolute inset-0 z-[2] bg-gradient-to-t from-[#0B1E14] via-[#0B1E14]/55 to-[#0B1E14]/20 pointer-events-none"
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+      <div
+        className={`relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 ${
+          compact ? "py-8 sm:py-10" : "py-10 sm:py-12"
+        }`}
+      >
         <motion.div
           initial={prefersReduced ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
@@ -83,7 +91,11 @@ export function PageHero({
               <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/25 backdrop-blur-sm px-3.5 py-1 text-xs font-semibold text-emerald-200">
                 {badge}
               </span>
-              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12]">
+              <h1
+                className={`font-bold tracking-tight leading-[1.12] ${
+                  compact ? "text-3xl sm:text-4xl" : "text-3xl sm:text-5xl"
+                }`}
+              >
                 {title}
               </h1>
               <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-2xl">

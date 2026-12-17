@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireStaffSession } from "@/lib/auth";
+import { getSession, requireStaffSession } from "@/lib/auth";
 import { complaintCreateSchema } from "@/lib/validations";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { generateTicketNumber } from "@/lib/utils";
@@ -65,6 +65,7 @@ export async function POST(request: Request) {
       ticketNumber = `${generateTicketNumber()}${Math.floor(Math.random() * 9)}`;
     }
 
+    const reporterSession = await getSession();
     const complaint = await prisma.complaint.create({
       data: {
         ticketNumber,
@@ -78,6 +79,10 @@ export async function POST(request: Request) {
         latitude: parsed.data.latitude ?? null,
         longitude: parsed.data.longitude ?? null,
         photoUrl: parsed.data.photoUrl || null,
+        reporterUserId:
+          reporterSession?.role === "MASYARAKAT"
+            ? reporterSession.userId
+            : null,
         status: "MENUNGGU",
         updates: {
           create: {

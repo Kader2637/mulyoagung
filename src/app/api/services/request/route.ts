@@ -2,9 +2,21 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { serviceRequestSchema } from "@/lib/validations";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { requireRoleFeatureSession } from "@/lib/auth";
 
 export async function POST(request: Request) {
   try {
+    const applicantSession = await requireRoleFeatureSession(
+      "citizen-services",
+      ["MASYARAKAT"]
+    );
+    if (!applicantSession) {
+      return NextResponse.json(
+        { error: "Masuk dengan akun Masyarakat untuk mengajukan layanan surat" },
+        { status: 401 }
+      );
+    }
+
     const ip = getClientIp(request);
     const limit = checkRateLimit(`service-req:${ip}`, 8, 10 * 60 * 1000);
     if (!limit.allowed) {
@@ -44,6 +56,7 @@ export async function POST(request: Request) {
         applicantName: parsed.data.applicantName,
         nik: parsed.data.nik,
         phone: parsed.data.phone,
+        applicantUserId: applicantSession.userId,
         notes: parsed.data.notes || null,
         status: "MENUNGGU_VERIFIKASI",
       },

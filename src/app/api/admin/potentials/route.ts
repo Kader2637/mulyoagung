@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireStaffSession } from "@/lib/auth";
+import { requireFeatureSession } from "@/lib/auth";
 import { potentialSchema } from "@/lib/validations";
 import { slugify } from "@/lib/utils";
 
 export async function GET() {
-  const session = await requireStaffSession();
+  const session = await requireFeatureSession("potentials");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const potentials = await prisma.villagePotential.findMany({
@@ -15,7 +15,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await requireStaffSession();
+  const session = await requireFeatureSession("potentials");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();

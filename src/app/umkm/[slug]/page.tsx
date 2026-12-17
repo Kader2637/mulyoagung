@@ -16,10 +16,20 @@ export default async function UmkmDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const umkm = await prisma.umkm.findUnique({
-    where: { slug },
-    include: { category: true },
-  });
+  const [umkm, profile] = await Promise.all([
+    prisma.umkm.findUnique({
+      where: { slug },
+      include: {
+        category: true,
+        catalogItems: {
+          where: { isAvailable: true },
+          orderBy: { createdAt: "desc" },
+        },
+      },
+    }),
+    prisma.villageProfile.findFirst({ select: { villageName: true } }),
+  ]);
+  const villageName = profile?.villageName || "Desa Mulyo Agung";
 
   if (!umkm) {
     notFound();
@@ -87,7 +97,7 @@ export default async function UmkmDetailPage({
                   <a
                     href={formatWhatsAppLink(
                       umkm.whatsapp,
-                      `Halo ${umkm.name}, saya ingin memesan / bertanya mengenai produk Anda yang ada di DesaConnect.`
+                      `Halo ${umkm.name}, saya ingin memesan / bertanya mengenai produk Anda di ${villageName}.`
                     )}
                     target="_blank"
                     rel="noreferrer"
@@ -100,6 +110,49 @@ export default async function UmkmDetailPage({
             </div>
           </div>
         </div>
+
+        {umkm.catalogItems.length > 0 && (
+          <section className="mt-12">
+            <div className="mb-5">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B45]">
+                Katalog
+              </p>
+              <h2 className="mt-1 text-2xl font-bold text-[#1B2921]">
+                Produk tersedia
+              </h2>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {umkm.catalogItems.map((product) => (
+                <article
+                  key={product.id}
+                  className="overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white"
+                >
+                  <SafeImage
+                    src={product.imageUrl}
+                    alt={product.name}
+                    className="aspect-[16/10] w-full object-cover"
+                    fallbackLabel={product.name}
+                  />
+                  <div className="space-y-2 p-4">
+                    <h3 className="font-bold text-[#1B2921]">{product.name}</h3>
+                    <p className="line-clamp-3 text-sm leading-relaxed text-[#7B887F]">
+                      {product.description}
+                    </p>
+                    <p className="pt-1 font-semibold text-[#176B45]">
+                      {product.price === null
+                        ? "Harga hubungi penjual"
+                        : new Intl.NumberFormat("id-ID", {
+                            style: "currency",
+                            currency: "IDR",
+                            maximumFractionDigits: 0,
+                          }).format(product.price)}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         {umkm.latitude && umkm.longitude && (
           <div className="mt-10 space-y-3">

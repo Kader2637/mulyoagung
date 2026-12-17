@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireStaffSession } from "@/lib/auth";
+import { requireFeatureSession } from "@/lib/auth";
 import { z } from "zod";
 
 const statsUpdateSchema = z.object({
@@ -16,7 +16,7 @@ const statsUpdateSchema = z.object({
 });
 
 export async function GET() {
-  const session = await requireStaffSession();
+  const session = await requireFeatureSession("statistics");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const statistics = await prisma.villageStatistic.findMany({
@@ -26,7 +26,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const session = await requireStaffSession();
+  const session = await requireFeatureSession("statistics");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();

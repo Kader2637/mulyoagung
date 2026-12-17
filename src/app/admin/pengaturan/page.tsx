@@ -37,21 +37,34 @@ export default function AdminPengaturanPage() {
       role: { code: string; name: string };
     }[]
   >([]);
+  const [unownedUmkms, setUnownedUmkms] = useState<
+    { id: string; name: string }[]
+  >([]);
   const [newUser, setNewUser] = useState({
     name: "",
     email: "",
     password: "",
     roleCode: "PETUGAS_DESA",
+    umkmId: "",
   });
 
   useEffect(() => {
     Promise.all([
       fetch("/api/admin/settings").then((r) => r.json()),
       fetch("/api/admin/users").then((r) => (r.ok ? r.json() : { users: [] })),
+      fetch("/api/admin/umkm").then((r) => (r.ok ? r.json() : { umkms: [] })),
     ])
-      .then(([sData, uData]) => {
+      .then(([sData, uData, mData]) => {
         if (sData.profile) setProfile(sData.profile);
         setUsers(uData.users || []);
+        setUnownedUmkms(
+          (mData.umkms || [])
+            .filter((business: { ownerId?: string | null }) => !business.ownerId)
+            .map((business: { id: string; name: string }) => ({
+              id: business.id,
+              name: business.name,
+            }))
+        );
       })
       .finally(() => setLoading(false));
   }, []);
@@ -90,7 +103,7 @@ export default function AdminPengaturanPage() {
     }
     toast.success("Pengguna baru ditambahkan");
     setUsers((prev) => [data.user, ...prev]);
-    setNewUser({ name: "", email: "", password: "", roleCode: "PETUGAS_DESA" });
+    setNewUser({ name: "", email: "", password: "", roleCode: "PETUGAS_DESA", umkmId: "" });
   }
 
   if (loading) {
@@ -108,8 +121,8 @@ export default function AdminPengaturanPage() {
           Pengaturan Profil Desa & Pengguna
         </h1>
         <p className="text-sm text-[#7B887F]">
-          Kelola identitas desa, kontak resmi, serta akun Admin dan Petugas
-          Desa.
+          Kelola identitas desa, kontak resmi, serta akun petugas, masyarakat,
+          dan UMKM.
         </p>
       </div>
 
@@ -252,8 +265,8 @@ export default function AdminPengaturanPage() {
         </div>
       </form>
 
-      {/* Manajemen Pengguna (khusus Admin Desa) */}
-      {users.length > 0 && (
+      {/* Manajemen Pengguna */}
+      {(
         <div className="rounded-2xl border border-[#E6ECE7] bg-white p-6 space-y-5">
           <h2 className="text-base font-bold text-[#1B2921] border-b border-[#E6ECE7] pb-3">
             Manajemen Akun Perangkat Desa
@@ -302,18 +315,42 @@ export default function AdminPengaturanPage() {
               <select
                 value={newUser.roleCode}
                 onChange={(e) =>
-                  setNewUser({ ...newUser, roleCode: e.target.value })
+                  setNewUser({
+                    ...newUser,
+                    roleCode: e.target.value,
+                    umkmId: "",
+                  })
                 }
                 className="h-11 rounded-xl border border-[#E6ECE7] bg-white px-2.5 text-xs"
               >
                 <option value="PETUGAS_DESA">Petugas Desa</option>
-                <option value="ADMIN_DESA">Admin Desa</option>
+                <option value="MASYARAKAT">Masyarakat</option>
+                <option value="UMKM">UMKM</option>
               </select>
+              {newUser.roleCode === "UMKM" && (
+                <select
+                  required
+                  value={newUser.umkmId}
+                  onChange={(e) => setNewUser({ ...newUser, umkmId: e.target.value })}
+                  className="h-11 min-w-32 rounded-xl border border-[#E6ECE7] bg-white px-2.5 text-xs"
+                >
+                  <option value="">Pilih usaha</option>
+                  {unownedUmkms.map((business) => (
+                    <option key={business.id} value={business.id}>
+                      {business.name}
+                    </option>
+                  ))}
+                </select>
+              )}
               <Button type="submit" size="icon" title="Tambah Akun">
                 <UserPlus className="h-4 w-4" />
               </Button>
             </div>
           </form>
+
+          {users.length === 0 && (
+            <p className="text-sm text-[#7B887F]">Belum ada akun tambahan.</p>
+          )}
 
           <div className="space-y-2">
             {users.map((u) => (

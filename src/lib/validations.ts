@@ -1,15 +1,40 @@
 import { z } from "zod";
 
+export const contentUrlSchema = z
+  .string()
+  .refine(
+    (value) =>
+      value === "" ||
+      /^https?:\/\/\S+$/i.test(value) ||
+      /^\/(?!\/)\S*$/.test(value),
+    "URL harus berupa tautan HTTP(S) atau path lokal"
+  )
+  .optional()
+  .nullable();
+
 export const loginSchema = z.object({
   email: z.string().email("Format email tidak valid"),
   password: z.string().min(6, "Kata sandi minimal 6 karakter"),
 });
 
 export const registerSchema = z.object({
-  name: z.string().min(3, "Nama minimal 3 karakter").max(100),
-  email: z.string().email("Format email tidak valid"),
-  phone: z.string().min(9, "Nomor telepon tidak valid").max(20).optional().or(z.literal("")),
-  password: z.string().min(8, "Kata sandi minimal 8 karakter"),
+  name: z.string().trim().min(3, "Nama minimal 3 karakter").max(100),
+  email: z.string().trim().email("Format email tidak valid").toLowerCase(),
+  phone: z
+    .string()
+    .trim()
+    .min(9, "Nomor telepon tidak valid")
+    .max(20, "Nomor telepon maksimal 20 karakter")
+    .optional()
+    .or(z.literal("")),
+  password: z
+    .string()
+    .min(8, "Kata sandi minimal 8 karakter")
+    .max(72, "Kata sandi maksimal 72 karakter"),
+  confirmPassword: z.string().min(1, "Konfirmasi kata sandi wajib diisi"),
+}).refine((value) => value.password === value.confirmPassword, {
+  path: ["confirmPassword"],
+  message: "Konfirmasi kata sandi tidak cocok",
 });
 
 export const complaintCreateSchema = z.object({
@@ -61,6 +86,14 @@ export const umkmSchema = z.object({
   isActive: z.boolean().default(true),
   latitude: z.number().optional().nullable(),
   longitude: z.number().optional().nullable(),
+});
+
+export const umkmProductSchema = z.object({
+  name: z.string().trim().min(2, "Nama produk minimal 2 karakter").max(120),
+  description: z.string().trim().min(5, "Deskripsi produk minimal 5 karakter").max(2000),
+  price: z.number().int().min(0, "Harga tidak boleh negatif").optional().nullable(),
+  imageUrl: contentUrlSchema,
+  isAvailable: z.boolean().default(true),
 });
 
 export const potentialSchema = z.object({

@@ -50,7 +50,7 @@ export async function GET(request: Request) {
         method: "POST",
         headers: {
           "Accept": "application/json",
-          "User-Agent": "DesaConnect/1.0 (https://desaconnect.id)",
+          "User-Agent": "MulyoAgung/1.0 (portal desa)",
           "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
         },
         body: `data=${encodeURIComponent(query)}`,

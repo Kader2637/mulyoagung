@@ -59,7 +59,7 @@ export default async function LayananPage() {
         rightSlot={
           <div className="rounded-2xl border border-white/20 bg-black/30 backdrop-blur-md p-5 text-xs space-y-2">
             <p className="font-semibold text-emerald-200 uppercase tracking-wider">
-              Loket Kantor {profile?.villageName}
+              Loket Kantor {profile?.villageName || "Desa Mulyo Agung"}
             </p>
             <p className="text-white/95 flex items-center gap-2 text-sm font-medium">
               <Phone className="h-4 w-4 text-emerald-300" />
@@ -94,7 +94,7 @@ export default async function LayananPage() {
         <div className="flex items-start gap-3 rounded-2xl border border-[#176B45]/20 bg-[#EAF5EF]/70 p-4 text-xs sm:text-sm text-[#1B2921]">
           <Info className="h-5 w-5 text-[#176B45] shrink-0 mt-0.5" />
           <p>
-            <strong>Catatan Resmi:</strong> DesaConnect menyediakan informasi
+            <strong>Catatan Resmi:</strong> Portal {profile?.villageName || "Desa Mulyo Agung"} menyediakan informasi
             persyaratan dan <strong>pengajuan awal</strong>. Penerbitan surat
             resmi tetap melalui verifikasi dokumen fisik oleh perangkat desa di
             Kantor Desa.

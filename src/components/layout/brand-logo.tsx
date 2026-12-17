@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export function DesaConnectMark({
+export function MulyoAgungMark({
   size = 36,
   variant = "light",
   className = "",
@@ -101,33 +101,34 @@ export function DesaConnectMark({
 export function BrandLogo({
   className = "",
   variant = "light",
+  villageName,
 }: {
   className?: string;
   variant?: "light" | "dark";
+  villageName?: string;
 }) {
   const isDarkBg = variant === "dark";
+  const displayName = (villageName || "Desa Mulyo Agung").replace(/^Desa\s+/i, "");
   return (
     <Link href="/" className={`inline-flex items-center gap-2.5 group ${className}`}>
       <div className="shrink-0 transition-transform duration-200 group-hover:scale-105 drop-shadow-sm">
-        <DesaConnectMark size={38} variant={variant} />
+        <MulyoAgungMark size={38} variant={variant} />
       </div>
       <div className="flex flex-col leading-none">
         <span
+          title={displayName}
           className={`text-base font-bold tracking-tight ${
             isDarkBg ? "text-white" : "text-[#1B2921]"
-          }`}
+          } max-w-[150px] truncate sm:max-w-[220px]`}
         >
-          Desa
-          <span className={isDarkBg ? "text-emerald-300" : "text-[#176B45]"}>
-            Connect
-          </span>
+          {displayName}
         </span>
         <span
           className={`text-[10px] font-medium tracking-wide ${
             isDarkBg ? "text-emerald-100/80" : "text-[#7B887F]"
           }`}
         >
-          Portal Digital Desa
+          Portal Resmi Desa
         </span>
       </div>
     </Link>

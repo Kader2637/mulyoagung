@@ -1,19 +1,34 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { ADMIN_FEATURES, defaultFeatureAccess } from "../src/lib/admin-features";
+import { seedDemoUmkmProducts } from "./umkm-product-seeds";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding DesaConnect database...");
+  console.log("Seeding Desa Mulyo Agung database...");
 
   // 1. Roles
-  const adminRole = await prisma.role.upsert({
-    where: { code: "ADMIN_DESA" },
+  const superAdminRole = await prisma.role.upsert({
+    where: { code: "SUPERADMIN" },
     update: {},
     create: {
+      code: "SUPERADMIN",
+      name: "Super Admin",
+      description: "Mengelola konfigurasi sistem, hak akses fitur, konten hero, dan sejarah Desa Mulyo Agung.",
+    },
+  });
+
+  await prisma.role.upsert({
+    where: { code: "ADMIN_DESA" },
+    update: {
+      name: "Admin Desa (Legacy - Dinonaktifkan)",
+      description: "Role lama yang dinonaktifkan; pengelolaan penuh dilakukan Super Admin.",
+    },
+    create: {
       code: "ADMIN_DESA",
-      name: "Admin Desa",
-      description: "Mengelola seluruh konten, pengguna, pengaduan, UMKM, layanan, peta, dan statistik desa.",
+      name: "Admin Desa (Legacy - Dinonaktifkan)",
+      description: "Role lama yang dinonaktifkan; pengelolaan penuh dilakukan Super Admin.",
     },
   });
 
@@ -37,29 +52,220 @@ async function main() {
     },
   });
 
-  // 2. Users
-  const adminPass = await bcrypt.hash("AdminDesa2026!", 12);
-  const petugasPass = await bcrypt.hash("PetugasDesa2026!", 12);
-  const wargaPass = await bcrypt.hash("WargaDesa2026!", 12);
-
-  const adminUser = await prisma.user.upsert({
-    where: { email: "admin@desaconnect.id" },
+  const umkmRole = await prisma.role.upsert({
+    where: { code: "UMKM" },
     update: {},
     create: {
-      name: "Budi Santoso (Admin Desa)",
-      email: "admin@desaconnect.id",
-      phone: "081234567890",
-      passwordHash: adminPass,
-      roleId: adminRole.id,
+      code: "UMKM",
+      name: "UMKM",
+      description: "Mengelola profil dan informasi usaha milik sendiri.",
+    },
+  });
+
+  for (const role of [petugasRole, masyarakatRole, umkmRole]) {
+    for (const feature of ADMIN_FEATURES) {
+      await prisma.roleFeatureAccess.upsert({
+        where: {
+          roleId_featureKey: { roleId: role.id, featureKey: feature.key },
+        },
+        update: {},
+        create: {
+          roleId: role.id,
+          featureKey: feature.key,
+          enabled: defaultFeatureAccess(role.code, feature.key),
+        },
+      });
+    }
+  }
+
+  const legacyProfile = await prisma.villageProfile.findFirst();
+  if (
+      legacyProfile?.isDemoData &&
+      legacyProfile.villageName === "Desa Sukamaju"
+  ) {
+      await prisma.villageProfile.update({
+          where: { id: legacyProfile.id },
+        data: {
+          villageName: "Desa Mulyo Agung",
+          district: "Isi nama kecamatan resmi",
+          regency: "Isi nama kabupaten/kota resmi",
+          province: "Isi nama provinsi resmi",
+          tagline: "Mengenal Potensi, Sejarah, dan Layanan Desa Mulyo Agung.",
+          description:
+            "Data profil ini merupakan contoh demo untuk Desa Mulyo Agung. Lengkapi dengan profil resmi, potensi lokal, dan informasi pelayanan desa.",
+          vision:
+            "Contoh visi: terwujudnya Desa Mulyo Agung yang maju, transparan, dan sejahtera melalui gotong royong. Sesuaikan dengan visi resmi desa.",
+          mission:
+            "Contoh misi demo:\n1. Meningkatkan kualitas pelayanan publik.\n2. Mengembangkan potensi lokal dan UMKM.\n3. Memperkuat partisipasi masyarakat.\n\nSesuaikan dengan misi resmi Desa Mulyo Agung.",
+          history:
+            "Konten ini hanya contoh demo, bukan catatan sejarah terverifikasi. Lengkapi berdasarkan arsip desa, dokumen resmi, dan keterangan narasumber yang dapat diverifikasi.",
+          address: "Alamat kantor Desa Mulyo Agung (lengkapi alamat resmi)",
+          email: "kontak@mulyoagung.desa.id",
+          phone: "Isi nomor telepon resmi",
+          whatsapp: null,
+        },
+      });
+
+      await prisma.villageTimelineItem.updateMany({
+        where: { title: "Cikal Bakal Berdirinya Desa Sukamaju" },
+        data: {
+          year: "Contoh demo",
+          title: "Contoh: Sejarah Desa Mulyo Agung",
+          description:
+            "Konten demo saja, bukan fakta sejarah. Ganti dengan riwayat yang telah diverifikasi melalui arsip dan narasumber resmi desa.",
+        },
+      });
+      await prisma.villageTimelineItem.updateMany({
+        where: { title: "Transformasi Digital Bersama DesaConnect" },
+        data: {
+          title: "Contoh: Transformasi Digital Desa Mulyo Agung",
+          description:
+            "Contoh konten demo. Sesuaikan dengan kegiatan dan dokumentasi resmi Desa Mulyo Agung.",
+        },
+      });
+      await prisma.villageTimelineItem.updateMany({
+        where: { title: "Pembangunan Balai Desa & Sarana Pendidikan" },
+        data: {
+          year: "Contoh demo",
+          title: "Contoh: Pembangunan Fasilitas Desa",
+          description:
+            "Konten demo saja, bukan fakta sejarah. Ganti dengan dokumentasi pembangunan yang telah diverifikasi.",
+        },
+      });
+      await prisma.villageTimelineItem.updateMany({
+        where: { title: "Kebangkitan Sentra UMKM & Wisata Desa" },
+        data: {
+          year: "Contoh demo",
+          title: "Contoh: Perkembangan Potensi Lokal",
+          description:
+            "Konten demo saja. Lengkapi dengan informasi dan sumber resmi tentang perkembangan potensi Desa Mulyo Agung.",
+        },
+      });
+      await prisma.umkm.updateMany({
+        where: { name: "Kopi Lereng Sukamaju" },
+        data: { name: "Kopi Lokal Mulyo Agung" },
+      });
+      await prisma.news.updateMany({
+        where: { slug: "peluncuran-platform-digital-desaconnect" },
+        data: {
+          slug: "contoh-peluncuran-portal-digital-mulyo-agung",
+          title: "Contoh: Peluncuran Portal Digital Desa Mulyo Agung",
+          excerpt: "Contoh berita demo untuk portal informasi, pengaduan, dan promosi UMKM Desa Mulyo Agung.",
+          content:
+            "Ini adalah berita demo, bukan catatan kegiatan resmi. Ganti dengan informasi dan dokumentasi kegiatan Desa Mulyo Agung yang telah diverifikasi.",
+        },
+      });
+      await prisma.news.updateMany({
+        where: { slug: "pelatihan-pemasaran-digital-umkm" },
+        data: {
+          content:
+            "Contoh berita demo. Lengkapi dengan kegiatan pemasaran digital yang benar-benar dilaksanakan di Desa Mulyo Agung beserta dokumentasi resminya.",
+        },
+      });
+      await prisma.announcement.updateMany({
+        where: { slug: "jadwal-pelayanan-administrasi-libur-nasional" },
+        data: {
+          content:
+            "Contoh pengumuman demo. Ganti dengan jadwal pelayanan resmi Desa Mulyo Agung sebelum dipublikasikan.",
+        },
+      });
+      await prisma.announcement.updateMany({
+        where: { slug: "pendataan-ulang-umkm-katalog-digital" },
+        data: {
+          content:
+            "Contoh pengumuman demo. Sesuaikan petunjuk pendaftaran UMKM dengan prosedur resmi Desa Mulyo Agung.",
+        },
+      });
+      await prisma.villageLocation.updateMany({
+        where: { name: "Kantor Kepala Desa Sukamaju" },
+        data: {
+          name: "Kantor Desa Mulyo Agung",
+          description: "Lokasi kantor pemerintahan Desa Mulyo Agung (sesuaikan dengan lokasi resmi).",
+          address: "Alamat kantor Desa Mulyo Agung",
+        },
+      });
+      await prisma.villageLocation.updateMany({
+        where: { name: "SDN 01 Sukamaju" },
+        data: {
+          name: "Sekolah Desa Mulyo Agung",
+          description: "Contoh fasilitas pendidikan. Sesuaikan dengan data resmi Desa Mulyo Agung.",
+        },
+      });
+      await prisma.villageLocation.updateMany({
+        where: { name: "Sentra Kopi Lereng Sukamaju" },
+        data: {
+          name: "Sentra Produk Lokal Mulyo Agung",
+          description: "Contoh lokasi produk lokal. Sesuaikan dengan data resmi Desa Mulyo Agung.",
+        },
+      });
+      await prisma.villageAgenda.updateMany({
+        where: { location: "Aula Balai Desa Sukamaju" },
+        data: { location: "Balai Desa Mulyo Agung (lengkapi lokasi resmi)" },
+      });
+      await prisma.villageGalleryItem.updateMany({
+        where: { title: "Proses Sangrai Kopi Lereng Sukamaju" },
+        data: { title: "Contoh Demo: Proses Sangrai Produk Lokal Mulyo Agung" },
+      });
+      await prisma.complaintUpdate.updateMany({
+        where: { note: "Laporan berhasil diterima oleh sistem DesaConnect." },
+        data: { note: "Laporan demo diterima oleh portal Desa Mulyo Agung." },
+      });
+      await prisma.activityLog.updateMany({
+        where: { details: "Inisialisasi data awal DesaConnect (Demo)" },
+        data: { details: "Inisialisasi data awal Desa Mulyo Agung (Demo)" },
+      });
+  }
+
+  // 2. Users
+  const superAdminPass = await bcrypt.hash("SuperAdmin2026!", 12);
+  const petugasPass = await bcrypt.hash("PetugasDesa2026!", 12);
+  const wargaPass = await bcrypt.hash("WargaDesa2026!", 12);
+  const umkmPass = await bcrypt.hash("Umkm2026!", 12);
+
+  const demoEmailRenames = [
+    ["superadmin@desaconnect.id", "superadmin@mulyoagung.local"],
+    ["petugas@desaconnect.id", "petugas@mulyoagung.local"],
+    ["warga@desaconnect.id", "warga@mulyoagung.local"],
+  ] as const;
+  for (const [oldEmail, newEmail] of demoEmailRenames) {
+    const [oldUser, currentUser] = await Promise.all([
+      prisma.user.findUnique({ where: { email: oldEmail }, select: { id: true } }),
+      prisma.user.findUnique({ where: { email: newEmail }, select: { id: true } }),
+    ]);
+    if (oldUser && !currentUser) {
+      await prisma.user.update({
+        where: { id: oldUser.id },
+        data: { email: newEmail },
+      });
+    }
+  }
+
+  await prisma.user.updateMany({
+    where: { role: { code: "ADMIN_DESA" } },
+    data: { isActive: false },
+  });
+
+  const adminUser = await prisma.user.upsert({
+    where: { email: "superadmin@mulyoagung.local" },
+    update: {
+      name: "Super Admin Mulyo Agung",
+      roleId: superAdminRole.id,
+      isActive: true,
+    },
+    create: {
+      name: "Super Admin Mulyo Agung",
+      email: "superadmin@mulyoagung.local",
+      passwordHash: superAdminPass,
+      roleId: superAdminRole.id,
     },
   });
 
   const petugasUser = await prisma.user.upsert({
-    where: { email: "petugas@desaconnect.id" },
-    update: {},
+    where: { email: "petugas@mulyoagung.local" },
+    update: { roleId: petugasRole.id, isActive: true },
     create: {
       name: "Siti Rahmawati (Petugas Pelayanan)",
-      email: "petugas@desaconnect.id",
+      email: "petugas@mulyoagung.local",
       phone: "081298765432",
       passwordHash: petugasPass,
       roleId: petugasRole.id,
@@ -67,14 +273,26 @@ async function main() {
   });
 
   await prisma.user.upsert({
-    where: { email: "warga@desaconnect.id" },
-    update: {},
+    where: { email: "warga@mulyoagung.local" },
+    update: { roleId: masyarakatRole.id, isActive: true },
     create: {
       name: "Andi Pratama",
-      email: "warga@desaconnect.id",
+      email: "warga@mulyoagung.local",
       phone: "085612345678",
       passwordHash: wargaPass,
       roleId: masyarakatRole.id,
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: "umkm@mulyoagung.local" },
+    update: { roleId: umkmRole.id, isActive: true },
+    create: {
+      name: "Rina Kurnia (Demo UMKM)",
+      email: "umkm@mulyoagung.local",
+      phone: "081234567890",
+      passwordHash: umkmPass,
+      roleId: umkmRole.id,
     },
   });
 
@@ -83,23 +301,23 @@ async function main() {
   if (!existingProfile) {
     await prisma.villageProfile.create({
       data: {
-        villageName: "Desa Sukamaju",
-        district: "Kecamatan Cibiru",
-        regency: "Kabupaten Bandung",
-        province: "Jawa Barat",
-        tagline: "Membangun Desa, Menghubungkan Masyarakat.",
+        villageName: "Desa Mulyo Agung",
+        district: "Isi nama kecamatan resmi",
+        regency: "Isi nama kabupaten/kota resmi",
+        province: "Isi nama provinsi resmi",
+        tagline: "Mengenal Potensi, Sejarah, dan Layanan Desa Mulyo Agung.",
         description:
-          "Desa Sukamaju merupakan desa mandiri yang mengedepankan transparansi informasi publik, pelayanan masyarakat berbasis digital, serta pemberdayaan ekonomi kreatif dan UMKM lokal.",
+          "Data profil ini merupakan contoh demo untuk Desa Mulyo Agung. Lengkapi dengan profil resmi, potensi lokal, dan informasi pelayanan desa.",
         vision:
-          "Terwujudnya Desa Sukamaju yang maju, transparan, berdaya saing, dan sejahtera berbasis gotong royong serta teknologi informasi.",
+          "Contoh visi: terwujudnya Desa Mulyo Agung yang maju, transparan, dan sejahtera melalui gotong royong. Sesuaikan dengan visi resmi desa.",
         mission:
-          "1. Meningkatkan kualitas pelayanan publik yang cepat, mudah, dan akuntabel.\n2. Mendorong digitalisasi administrasi dan keterbukaan informasi desa.\n3. Mengembangkan potensi pertanian, wisata, dan UMKM lokal.\n4. Memperkuat partisipasi masyarakat dalam pembangunan desa.",
+          "Contoh misi demo:\n1. Meningkatkan kualitas pelayanan publik.\n2. Mengembangkan potensi lokal dan UMKM.\n3. Memperkuat partisipasi masyarakat.\n\nSesuaikan dengan misi resmi Desa Mulyo Agung.",
         history:
-          "Desa Sukamaju berdiri sejak tahun 1948 sebagai wilayah agraris yang subur di lereng perbukitan. Melalui semangat gotong royong dan kolaborasi generasi muda bersama mahasiswa KKN Sistem Informasi, Desa Sukamaju kini bertransformasi menjadi desa digital percontohan.",
-        address: "Jl. Raya Desa Sukamaju No. 12, Kec. Cibiru, Kab. Bandung 40614",
-        email: "kontak@desasukamaju.id",
-        phone: "(022) 7801-234",
-        whatsapp: "6281234567890",
+          "Konten ini hanya contoh demo, bukan catatan sejarah terverifikasi. Lengkapi berdasarkan arsip desa, dokumen resmi, dan keterangan narasumber yang dapat diverifikasi.",
+        address: "Alamat kantor Desa Mulyo Agung (lengkapi alamat resmi)",
+        email: "kontak@mulyoagung.desa.id",
+        phone: "Isi nomor telepon resmi",
+        whatsapp: null,
         heroImageUrl: "/images/hero-village.jpg",
         latitude: -6.914744,
         longitude: 107.717613,
@@ -166,7 +384,7 @@ async function main() {
   // 7. UMKM Items
   const umkms = [
     {
-      name: "Kopi Lereng Sukamaju",
+      name: "Kopi Lokal Mulyo Agung",
       slug: "kopi-lereng-sukamaju",
       ownerName: "H. Dadang Kurnia",
       description: "Kopi arabika dan robusta pilihan yang ditanam di ketinggian lereng desa, diolah secara tradisional untuk menjaga cita rasa autentik.",
@@ -234,16 +452,29 @@ async function main() {
       create: u,
     });
   }
+  const demoUmkmUser = await prisma.user.findUnique({
+    where: { email: "umkm@mulyoagung.local" },
+  });
+  const demoUmkm = await prisma.umkm.findUnique({
+    where: { slug: "dapur-kue-ibu-sari" },
+  });
+  if (demoUmkmUser && demoUmkm && !demoUmkm.ownerId) {
+    await prisma.umkm.update({
+      where: { id: demoUmkm.id },
+      data: { ownerId: demoUmkmUser.id },
+    });
+  }
+  await seedDemoUmkmProducts(prisma);
 
   // 8. News
   const newsItems = [
     {
-      title: "Peluncuran Platform Digital DesaConnect Bersama Mahasiswa KKN",
-      slug: "peluncuran-platform-digital-desaconnect",
+      title: "Contoh: Peluncuran Portal Digital Desa Mulyo Agung",
+      slug: "contoh-peluncuran-portal-digital-mulyo-agung",
       category: "Berita Desa",
-      excerpt: "Pemerintah desa bersama mahasiswa KKN Sistem Informasi resmi meluncurkan DesaConnect sebagai portal terpadu informasi, pengaduan, dan promosi UMKM.",
+      excerpt: "Contoh berita demo untuk portal informasi, pengaduan, dan promosi UMKM Desa Mulyo Agung.",
       content:
-        "Pemerintah Desa Sukamaju resmi meluncurkan portal digital DesaConnect sebagai wujud komitmen keterbukaan informasi dan modernisasi pelayanan publik.\n\nMelalui platform ini, masyarakat dapat mengakses informasi persyaratan administrasi surat menyurat, menyampaikan laporan pengaduan dengan sistem pelacakan tiket secara real-time, serta mempromosikan produk UMKM lokal agar menjangkau pasar yang lebih luas.\n\nKepala Desa menyampaikan bahwa digitalisasi ini tidak menggantikan interaksi tatap muka di balai desa, melainkan mempermudah warga dalam mempersiapkan berkas sebelum datang ke kantor desa.",
+        "Ini adalah berita demo, bukan catatan kegiatan resmi. Ganti dengan informasi dan dokumentasi kegiatan Desa Mulyo Agung yang telah diverifikasi.",
       imageUrl: "/images/news-launch.jpg",
       authorId: adminUser.id,
     },
@@ -263,7 +494,7 @@ async function main() {
       category: "Ekonomi",
       excerpt: "Sebanyak 35 pelaku UMKM mengikuti workshop foto produk dan optimalisasi WhatsApp Business bersama tim KKN Sistem Informasi.",
       content:
-        "Dalam rangka meningkatkan daya saing produk lokal, Pemerintah Desa mengadakan pelatihan pemasaran digital bagi pelaku UMKM.\n\nPeserta dibekali teknik pengambilan foto produk menggunakan ponsel, penulisan deskripsi usaha yang menarik, serta pencatatan katalog pada Direktori UMKM DesaConnect.",
+        "Contoh berita demo. Lengkapi dengan kegiatan pemasaran digital yang benar-benar dilaksanakan di Desa Mulyo Agung beserta dokumentasi resminya.",
       imageUrl: "/images/news-umkm.jpg",
       authorId: petugasUser.id,
     },
@@ -295,7 +526,7 @@ async function main() {
       category: "Layanan",
       priority: "PENTING",
       content:
-        "Diberitahukan kepada seluruh warga bahwa pelayanan tatap muka di Kantor Desa tutup pada hari libur nasional dan kembali beroperasi normal pada hari kerja berikutnya pukul 08.00 - 15.00 WIB. Pengajuan informasi awal dan pengaduan tetap dapat dikirim melalui DesaConnect.",
+        "Contoh pengumuman demo. Ganti dengan jadwal pelayanan resmi Desa Mulyo Agung sebelum dipublikasikan.",
       authorId: adminUser.id,
     },
     {
@@ -313,7 +544,7 @@ async function main() {
       category: "Kegiatan",
       priority: "NORMAL",
       content:
-        "Bagi warga yang memiliki usaha mikro, kecil, maupun menengah dan belum terdaftar di direktori DesaConnect, silakan menghubungi kantor desa atau petugas pelayanan dengan membawa foto produk usaha.",
+        "Contoh pengumuman demo. Sesuaikan petunjuk pendaftaran UMKM dengan prosedur resmi Desa Mulyo Agung.",
       authorId: petugasUser.id,
     },
   ];
@@ -512,10 +743,10 @@ async function main() {
     await prisma.villageLocation.createMany({
       data: [
         {
-          name: "Kantor Kepala Desa Sukamaju",
+          name: "Kantor Desa Mulyo Agung",
           category: "KANTOR_DESA",
-          description: "Pusat pemerintahan dan pelayanan administrasi publik Desa Sukamaju.",
-          address: "Jl. Raya Desa Sukamaju No. 12",
+          description: "Lokasi kantor pemerintahan Desa Mulyo Agung (sesuaikan dengan lokasi resmi).",
+          address: "Alamat kantor Desa Mulyo Agung",
           latitude: -6.914744,
           longitude: 107.717613,
         },
@@ -528,9 +759,9 @@ async function main() {
           longitude: 107.7198,
         },
         {
-          name: "SDN 01 Sukamaju",
+          name: "Sekolah Desa Mulyo Agung",
           category: "SEKOLAH",
-          description: "Sekolah Dasar Negeri utama di lingkungan Desa Sukamaju.",
+          description: "Contoh fasilitas pendidikan. Sesuaikan dengan data resmi Desa Mulyo Agung.",
           address: "Jl. Pendidikan No. 8, Dusun 02",
           latitude: -6.9132,
           longitude: 107.7165,
@@ -539,14 +770,14 @@ async function main() {
           name: "Masjid Besar Al-Ikhlas",
           category: "TEMPAT_IBADAH",
           description: "Masjid jami desa dan pusat kegiatan keagamaan masyarakat.",
-          address: "Alun-Alun Desa Sukamaju",
+          address: "Pusat Desa Mulyo Agung",
           latitude: -6.9149,
           longitude: 107.7182,
         },
         {
-          name: "Sentra Kopi Lereng Sukamaju",
+          name: "Sentra Produk Lokal Mulyo Agung",
           category: "UMKM",
-          description: "Gerai dan rumah produksi kopi lokal unggulan Desa Sukamaju.",
+          description: "Contoh lokasi produk lokal. Sesuaikan dengan data resmi Desa Mulyo Agung.",
           address: "Dusun 02 Mekarsari RT 03/RW 02",
           latitude: -6.9125,
           longitude: 107.7155,
@@ -582,7 +813,7 @@ async function main() {
           create: [
             {
               status: "MENUNGGU",
-              note: "Laporan berhasil diterima oleh sistem DesaConnect.",
+              note: "Laporan demo berhasil diterima oleh portal Desa Mulyo Agung.",
             },
             {
               status: "DIPROSES",
@@ -610,7 +841,7 @@ async function main() {
           create: [
             {
               status: "MENUNGGU",
-              note: "Laporan berhasil diterima oleh sistem DesaConnect.",
+              note: "Laporan demo berhasil diterima oleh portal Desa Mulyo Agung.",
             },
             {
               status: "DIPROSES",
@@ -636,7 +867,7 @@ async function main() {
         {
           action: "SYSTEM_INIT",
           entity: "VillageProfile",
-          details: "Inisialisasi data awal DesaConnect (Demo)",
+          details: "Inisialisasi data awal Desa Mulyo Agung (Demo)",
           userId: adminUser.id,
         },
         {
@@ -658,7 +889,7 @@ async function main() {
           title: "Musyawarah Perencanaan Pembangunan Desa (Musrenbangdes)",
           category: "Musyawarah",
           description: "Pembahasan prioritas pembangunan infrastruktur jalan lingkungan dan pemberdayaan ekonomi warga tahun anggaran berjalan.",
-          location: "Aula Balai Desa Sukamaju",
+          location: "Balai Desa Mulyo Agung (lengkapi lokasi resmi)",
           eventDate: new Date("2026-12-05T09:00:00+07:00"),
           startTime: "09.00 WIB",
           endTime: "12.00 WIB",
@@ -697,7 +928,7 @@ async function main() {
           imageUrl: "/images/hero-village.jpg",
         },
         {
-          title: "Proses Sangrai Kopi Lereng Sukamaju",
+          title: "Contoh Demo: Proses Sangrai Produk Lokal Mulyo Agung",
           category: "UMKM",
           caption: "Biji kopi pilihan hasil panen petani lokal yang diolah menjadi produk unggulan desa.",
           imageUrl: "/images/umkm-kopi.jpg",
@@ -718,9 +949,9 @@ async function main() {
     await prisma.villageTimelineItem.createMany({
       data: [
         {
-          year: "1948",
-          title: "Cikal Bakal Berdirinya Desa Sukamaju",
-          description: "Wilayah agraris yang dirintis oleh para sesepuh desa dengan semangat gotong royong membuka lahan pertanian dan irigasi bersama.",
+          year: "Contoh demo",
+          title: "Contoh: Sejarah Desa Mulyo Agung",
+          description: "Konten demo saja, bukan fakta sejarah. Ganti dengan riwayat yang telah diverifikasi melalui arsip dan narasumber resmi desa.",
           displayOrder: 1,
         },
         {
@@ -737,8 +968,8 @@ async function main() {
         },
         {
           year: "2026",
-          title: "Transformasi Digital Bersama DesaConnect",
-          description: "Kolaborasi pemerintah desa dan mahasiswa KKN Sistem Informasi menghadirkan portal layanan publik, peta interaktif, dan direktori UMKM.",
+          title: "Contoh: Transformasi Digital Desa Mulyo Agung",
+          description: "Contoh konten demo. Sesuaikan dengan kegiatan dan dokumentasi resmi Desa Mulyo Agung.",
           displayOrder: 4,
         },
       ],
@@ -779,6 +1010,240 @@ async function main() {
         },
       ],
     });
+  }
+
+  // 19. Example history categories and stories
+  const historyCategorySeeds = [
+    {
+      name: "Sejarah Desa",
+      slug: "sejarah-desa",
+      description: "Kategori contoh untuk memuat riwayat resmi Desa Mulyo Agung.",
+      displayOrder: 1,
+      isPublished: true,
+      isDemoData: true,
+    },
+    {
+      name: "Penemuan & Artefak",
+      slug: "penemuan-artefak",
+      description: "Kategori demo untuk dokumentasi temuan. Lengkapi dengan sumber dan bukti yang sudah diverifikasi.",
+      displayOrder: 2,
+      isPublished: true,
+      isDemoData: true,
+    },
+  ];
+  const historyCategoryIds: Record<string, string> = {};
+  for (const category of historyCategorySeeds) {
+    const saved = await prisma.historyCategory.upsert({
+      where: { slug: category.slug },
+      update: { description: category.description },
+      create: category,
+    });
+    historyCategoryIds[category.slug] = saved.id;
+  }
+
+  const historyEntrySeeds = [
+    {
+      categorySlug: "sejarah-desa",
+      title: "Contoh Demo: Jejak Sejarah Desa Mulyo Agung",
+      slug: "contoh-sejarah-desa-mulyo-agung",
+      year: "Contoh demo",
+      imageUrl: "/images/hero-profil.jpg",
+      description:
+        `Konten ini adalah simulasi format cerita sejarah, bukan catatan resmi tentang peristiwa atau tahun tertentu di Desa Mulyo Agung. Lengkapi dengan arsip desa, dokumen, dan keterangan narasumber yang sudah diperiksa sebelum dipublikasikan sebagai fakta.
+
+## Ikhtisar Sejarah
+Bagian pembuka naskah final sebaiknya merangkum asal-usul desa, perubahan penting, dan kehidupan masyarakat. Pada data demo ini belum ada kronologi lokal yang terverifikasi, sehingga tidak dicantumkan tanggal atau nama tokoh yang berpotensi dianggap sebagai fakta.
+
+## Asal-usul Nama dan Permukiman
+Isi bagian ini dengan sumber yang menjelaskan asal-usul nama desa dan perkembangan permukiman. Catat siapa yang memberikan keterangan, kapan wawancara dilakukan, serta apakah ada dokumen tertulis yang mendukungnya. Jika terdapat beberapa versi cerita, tampilkan sebagai versi yang berbeda dan sebutkan sumber masing-masing.
+
+## Perkembangan Pemerintahan Desa
+Dokumentasikan perubahan administrasi dan periode kepemimpinan berdasarkan arsip resmi, seperti surat keputusan, berita acara, atau dokumen pemerintahan. Jangan mengisi nama pejabat maupun masa jabatan berdasarkan perkiraan. Halaman Perangkat Desa menyediakan arsip terpisah per periode untuk data yang sudah diverifikasi.
+
+## Kehidupan Masyarakat dan Perubahan Wilayah
+Cerita tentang kegiatan warga, budaya, mata pencaharian, fasilitas umum, dan perubahan lingkungan perlu disertai rentang waktu serta sumber. Foto lama dapat diberi keterangan lokasi, tanggal perkiraan, pemilik arsip, dan konteksnya. Pastikan izin publikasi foto dan identitas warga telah diperoleh.
+
+## Dokumentasi Arsip
+Dokumentasi yang dapat dilampirkan antara lain foto arsip, peta, berita acara, catatan wawancara, atau dokumen lain yang relevan. Simpan salinan sumber asli, beri judul dan tanggal, lalu tuliskan asal dokumen agar pembaca dapat menilai konteksnya. Gambar pada artikel demo ini hanya ilustrasi, bukan arsip sejarah desa.
+
+## Status Verifikasi
+Status naskah ini adalah simulasi dan belum diverifikasi. Sebelum menjadi sejarah resmi, setiap informasi perlu dicocokkan dengan arsip desa dan sumber yang dapat dipertanggungjawabkan. Catat pihak yang memeriksa serta tanggal pembaruan arsip.`,
+      evidenceDescription:
+        "Arsip dan sumber sejarah resmi belum dilampirkan pada data simulasi ini. Tambahkan dokumen atau keterangan narasumber setelah diverifikasi.",
+      displayOrder: 1,
+      isPublished: true,
+      isDemoData: true,
+    },
+    {
+      categorySlug: "penemuan-artefak",
+      title: "Contoh Demo: Dokumentasi Penemuan",
+      slug: "contoh-dokumentasi-penemuan-mulyo-agung",
+      year: "Contoh demo",
+      imageUrl: "/images/hero-village.jpg",
+      description:
+        `Konten ini adalah simulasi untuk memperlihatkan format arsip penemuan. Tidak ada artefak, lokasi, atau peristiwa nyata yang dinyatakan telah ditemukan. Ganti seluruh contoh dengan catatan lapangan dan sumber yang sudah diverifikasi sebelum diterbitkan sebagai informasi resmi.
+
+## Ringkasan
+Arsip penemuan yang baik memisahkan pengamatan awal, dokumentasi visual, hasil pemeriksaan, dan kesimpulan. Catat hanya hal yang benar-benar diamati atau didukung dokumen; dugaan harus diberi label sebagai dugaan.
+
+## Latar dan Tujuan Pencatatan
+Bagian ini seharusnya menjelaskan siapa yang pertama kali melaporkan temuan, bagaimana laporan diterima, serta alasan temuan perlu dicatat. Untuk data resmi, cantumkan nama narasumber dengan persetujuan yang sesuai dan rujuk nomor arsip atau berita acara jika tersedia. Pada contoh demo ini, informasi tersebut belum tersedia.
+
+## Lokasi dan Waktu
+Lokasi rinci, tanggal, dan kondisi lingkungan belum dicatat. Lengkapi lokasi dengan keterangan yang dapat ditinjau kembali, tanggal dokumentasi, dan pihak yang melakukan pencatatan. Hindari mempublikasikan titik lokasi sensitif apabila dapat mengganggu keselamatan warga atau kelestarian benda.
+
+## Kondisi Temuan
+Belum ada benda atau temuan tertentu yang diverifikasi untuk artikel simulasi ini. Jika data asli ditambahkan, catat bentuk, ukuran, bahan, kondisi saat ditemukan, dan konteks sekitarnya secara netral. Jangan membersihkan, memindahkan, atau menyimpulkan usia benda hanya dari tampilan foto.
+
+## Dokumentasi Lapangan
+Dokumentasi asli dapat memuat foto konteks lokasi, foto benda dari beberapa sisi, skala pembanding, serta catatan tanggal dan pengambil gambar. Simpan berkas asli dan keterangan pembuatnya. Gambar pada halaman demo ini hanya ilustrasi tampilan, bukan foto penemuan.
+
+## Pemeriksaan dan Tindak Lanjut
+Catat langkah pemeriksaan, pihak yang melakukan penilaian, tanggal, dan hasil tertulis jika ada. Jika belum ada ahli atau instansi berwenang yang memeriksa, nyatakan statusnya sebagai belum diverifikasi dan jangan menampilkan dugaan sebagai kesimpulan.
+
+## Bukti Pendukung
+Bukti resmi belum tersedia pada data demo ini. Tambahkan dokumen sumber, foto lapangan asli, atau berita acara hanya setelah keaslian, izin publikasi, dan keterangannya diperiksa. Setiap lampiran perlu diberi judul, tanggal, dan asal dokumen.
+
+## Status Verifikasi
+Status contoh: simulasi dan belum diverifikasi. Sebelum publikasi resmi, cocokkan isi dengan arsip desa, keterangan narasumber, serta dokumen pendukung. Catat siapa yang memeriksa dan kapan pemeriksaan dilakukan agar pembaruan arsip dapat ditelusuri.`,
+      evidenceDescription:
+        "Bukti resmi belum tersedia pada data simulasi. Lampirkan dokumen sumber atau foto temuan asli yang sudah diverifikasi sebelum menyatakan adanya penemuan.",
+      displayOrder: 1,
+      isPublished: true,
+      isDemoData: true,
+    },
+    {
+      categorySlug: "penemuan-artefak",
+      title: "Contoh Demo: Katalog Fragmen Keramik",
+      slug: "contoh-fragmen-keramik-mulyoagung",
+      year: "Contoh demo",
+      imageUrl: "/images/hero-profil.jpg",
+      description:
+        "Catatan simulasi untuk memperlihatkan cara mengarsipkan fragmen keramik. Ini bukan klaim bahwa fragmen tersebut pernah ditemukan di Mulyo Agung. Untuk data nyata, isi lokasi, tanggal, ukuran, kondisi, dokumentasi foto, dan hasil pemeriksaan berdasarkan catatan lapangan yang dapat diverifikasi.",
+      evidenceDescription:
+        "Tidak ada benda atau bukti nyata pada contoh ini. Lampirkan foto temuan asli dan sumber pemeriksaan setelah diverifikasi.",
+      displayOrder: 2,
+      isPublished: true,
+      isDemoData: true,
+    },
+    {
+      categorySlug: "penemuan-artefak",
+      title: "Contoh Demo: Catatan Benda Logam",
+      slug: "contoh-benda-logam-mulyoagung",
+      year: "Contoh demo",
+      imageUrl: "/images/hero-village.jpg",
+      description:
+        "Contoh simulasi arsip untuk sebuah benda logam yang belum teridentifikasi. Tidak ada benda nyata yang menjadi dasar tulisan ini. Catat bentuk dan bahan hanya setelah pemeriksaan; jangan menyimpulkan usia, fungsi, atau asal-usul dari foto saja.",
+      evidenceDescription:
+        "Bukti resmi belum tersedia. Catatan ini hanya mencontohkan kolom dokumentasi dan perlu diganti dengan temuan serta sumber yang sudah diverifikasi.",
+      displayOrder: 3,
+      isPublished: true,
+      isDemoData: true,
+    },
+  ];
+
+  for (const entry of historyEntrySeeds) {
+    const { categorySlug, ...data } = entry;
+    const categoryId = historyCategoryIds[categorySlug];
+    if (!categoryId) {
+      throw new Error(`Kategori sejarah seed tidak ditemukan: ${categorySlug}`);
+    }
+    const savedEntry = await prisma.historyEntry.upsert({
+      where: { slug: data.slug },
+      update: data.isDemoData
+        ? {
+            description: data.description,
+            evidenceDescription: data.evidenceDescription,
+          }
+        : {},
+      create: {
+        ...data,
+        categoryId,
+        evidenceUrl: null,
+      },
+    });
+    if (!savedEntry.imageUrl && data.imageUrl) {
+      await prisma.historyEntry.update({
+        where: { id: savedEntry.id },
+        data: { imageUrl: data.imageUrl },
+      });
+    }
+  }
+
+  const demoOfficialDescription =
+    "Data simulasi untuk demonstrasi. Ganti nama dan keterangan setelah dicocokkan dengan arsip resmi periode ini.";
+  const demoEvidenceDescription =
+    "Belum ada bukti resmi. Lampirkan SK pengangkatan atau dokumen desa yang sudah diverifikasi.";
+  const officerTerms = [
+    {
+      slug: "demo-periode-2018-2024",
+      periodLabel: "Periode Demo 2018–2024",
+      startYear: 2018,
+      endYear: 2024,
+      description:
+        "Contoh susunan perangkat untuk demonstrasi tampilan arsip tiap periode. Nama dan masa jabatan ini bukan data pejabat Desa Mulyo Agung yang terverifikasi.",
+      isCurrent: false,
+      isDemoData: true,
+      displayOrder: 2,
+      officials: [
+        ["Budi Santoso", "Kepala Desa", true],
+        ["Sri Wahyuni", "Sekretaris Desa", false],
+        ["Bambang Wijaya", "Kasi Pemerintahan", false],
+        ["Dewi Anggraini", "Kasi Kesejahteraan", false],
+        ["Rina Kusuma", "Kasi Pelayanan", false],
+        ["Fajar Hidayat", "Kaur Tata Usaha dan Umum", false],
+        ["Nina Puspitasari", "Kaur Keuangan", false],
+        ["Arif Setiawan", "Kaur Perencanaan", false],
+        ["Joko Susanto", "Kepala Dusun I", false],
+      ],
+    },
+    {
+      slug: "demo-periode-2024-2030",
+      periodLabel: "Periode Demo 2024–2030",
+      startYear: 2024,
+      endYear: 2030,
+      description:
+        "Contoh periode aktif untuk memperlihatkan profil kepala desa saat ini dan struktur perangkat. Seluruh nama adalah data simulasi, bukan informasi pejabat resmi.",
+      isCurrent: true,
+      isDemoData: true,
+      displayOrder: 1,
+      officials: [
+        ["Ahmad Pratama", "Kepala Desa", true],
+        ["Siti Rahmawati", "Sekretaris Desa", false],
+        ["Bambang Wijaya", "Kasi Pemerintahan", false],
+        ["Dewi Anggraini", "Kasi Kesejahteraan", false],
+        ["Rina Kusuma", "Kasi Pelayanan", false],
+        ["Fajar Hidayat", "Kaur Tata Usaha dan Umum", false],
+        ["Nina Puspitasari", "Kaur Keuangan", false],
+        ["Arif Setiawan", "Kaur Perencanaan", false],
+        ["Maya Lestari", "Kepala Dusun I", false],
+      ],
+    },
+  ] as const;
+  for (const termSeed of officerTerms) {
+    const { officials, ...termData } = termSeed;
+    const term = await prisma.villageOfficerTerm.upsert({
+      where: { slug: termData.slug },
+      update: {},
+      create: termData,
+    });
+    for (const [index, [name, position, isVillageHead]] of officials.entries()) {
+      await prisma.villageOfficial.upsert({
+        where: {
+          termId_position: { termId: term.id, position },
+        },
+        update: {},
+        create: {
+          termId: term.id,
+          name,
+          position,
+          description: demoOfficialDescription,
+          evidenceDescription: demoEvidenceDescription,
+          isVillageHead,
+          displayOrder: index + 1,
+        },
+      });
+    }
   }
 
   console.log("Seeding completed successfully!");

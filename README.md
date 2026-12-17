@@ -22,6 +22,28 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Fitur Admin & Sejarah Desa
+
+Jalankan migrasi database dan data awal setelah mengatur `DATABASE_URL`:
+
+```bash
+npx prisma migrate deploy
+npx tsx prisma/seed.ts
+```
+
+Super Admin demo: `superadmin@mulyoagung.local` / `SuperAdmin2026!`. Ganti kata sandi demo sebelum aplikasi digunakan secara publik.
+
+Demo role setelah menjalankan seed:
+
+- Super Admin: `superadmin@mulyoagung.local` / `SuperAdmin2026!`
+- Petugas: `petugas@mulyoagung.local` / `PetugasDesa2026!`
+- Masyarakat: `warga@mulyoagung.local` / `WargaDesa2026!`
+- UMKM: `umkm@mulyoagung.local` / `Umkm2026!`
+
+Ganti kata sandi demo sebelum aplikasi digunakan secara publik. Admin Desa lama dinonaktifkan dan pengelolaan penuh dilakukan oleh Super Admin. Super Admin mengatur akses setiap fitur per role lewat **Akses Fitur**, slideshow lewat **Hero Slideshow**, kategori dan cerita beserta deskripsi/bukti lewat **Sejarah Desa**, serta kepala desa dan struktur perangkat per periode lewat **Struktur Perangkat**. Nama desa di logo, metadata, dan halaman publik mengikuti **Pengaturan Profil Desa**.
+
+Seed berisi dua periode kepemimpinan dan susunan perangkat **simulasi** agar alur dapat diuji. Data tersebut bukan catatan pejabat sebenarnya dan tidak memiliki bukti resmi. Ganti dengan data dari arsip/SK yang sudah diverifikasi; setiap periode, profil jabatan, foto, dan sumber bukti dapat ditambah atau diedit dari panel Super Admin. Petugas, Masyarakat, dan UMKM memiliki panel sendiri; data pengaduan/pengajuan masyarakat dan profil usaha dibatasi ke akun pemilik.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

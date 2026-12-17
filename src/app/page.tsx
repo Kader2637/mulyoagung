@@ -9,6 +9,7 @@ import {
   Phone,
   Search,
   Store,
+  Package,
   Compass,
   Info,
 } from "lucide-react";
@@ -83,6 +84,7 @@ export default async function HomePage() {
     gallery,
     timeline,
     heroSlides,
+    historyEntries,
   ] = await Promise.all([
     prisma.villageProfile.findFirst(),
     prisma.villageStatistic.findMany({ orderBy: { displayOrder: "asc" } }),
@@ -98,7 +100,14 @@ export default async function HomePage() {
     }),
     prisma.umkm.findMany({
       where: { isActive: true },
-      include: { category: true },
+      include: {
+        category: true,
+        catalogItems: {
+          where: { isAvailable: true },
+          orderBy: { createdAt: "desc" },
+          take: 2,
+        },
+      },
       orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
       take: 4,
     }),
@@ -131,6 +140,15 @@ export default async function HomePage() {
       where: { isActive: true },
       orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }],
     }),
+    prisma.historyEntry.findMany({
+      where: {
+        isPublished: true,
+        category: { isPublished: true },
+      },
+      include: { category: { select: { name: true, slug: true } } },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
+      take: 3,
+    }),
   ]);
 
   const hasDemoStats = statistics.some((s) => s.isDemoData);
@@ -144,7 +162,7 @@ export default async function HomePage() {
     {
       id: "slide-panorama",
       tag: "Panorama Desa",
-      title: `Pesona Alam ${profile?.villageName ?? "Desa Sukamaju"}`,
+      title: `Pesona Alam ${profile?.villageName ?? "Desa Mulyo Agung"}`,
       description:
         profile?.tagline ||
         "Hamparan persawahan terasering, udara sejuk perbukitan, dan kehidupan masyarakat yang harmonis.",
@@ -171,7 +189,7 @@ export default async function HomePage() {
       <main className="flex-1">
         {/* 4. Hero Section — Immersive Slideshow */}
         <HeroSection
-          villageName={profile?.villageName ?? "Desa Sukamaju"}
+          villageName={profile?.villageName ?? "Desa Mulyo Agung"}
           district={profile?.district ?? "Kecamatan Cibiru"}
           regency={profile?.regency ?? "Kabupaten Bandung"}
           slides={heroSlides}
@@ -488,6 +506,33 @@ export default async function HomePage() {
                     <p className="mt-1 text-xs text-[#7B887F] line-clamp-2 flex-1">
                       {item.description}
                     </p>
+                    {item.catalogItems.length > 0 && (
+                      <div className="mt-3 space-y-1.5">
+                        <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-[#176B45]">
+                          <Package className="h-3 w-3" />
+                          Produk tersedia
+                        </p>
+                        <ul className="space-y-1">
+                          {item.catalogItems.map((product) => (
+                            <li
+                              key={product.id}
+                              className="flex items-start justify-between gap-2 text-[11px] text-[#58665D]"
+                            >
+                              <span className="line-clamp-1">{product.name}</span>
+                              {product.price !== null && (
+                                <span className="shrink-0 font-semibold text-[#176B45]">
+                                  {new Intl.NumberFormat("id-ID", {
+                                    style: "currency",
+                                    currency: "IDR",
+                                    maximumFractionDigits: 0,
+                                  }).format(product.price)}
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                     <div className="mt-3 pt-3 border-t border-[#E6ECE7] flex items-center justify-between gap-2">
                       <span className="text-[11px] text-[#7B887F] truncate">
                         {item.location}
@@ -495,7 +540,7 @@ export default async function HomePage() {
                       <a
                         href={formatWhatsAppLink(
                           item.whatsapp,
-                          `Halo ${item.name}, saya melihat usaha Anda di DesaConnect.`
+                          `Halo ${item.name}, saya melihat usaha Anda di ${profile?.villageName ?? "Desa Mulyo Agung"}.`
                         )}
                         target="_blank"
                         rel="noreferrer"
@@ -687,6 +732,64 @@ export default async function HomePage() {
               </Reveal>
               <div className="lg:col-span-8">
                 <VillageTimeline items={timeline} />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {historyEntries.length > 0 && (
+          <section className="border-y border-[#E6ECE7] bg-white py-16">
+            <div className="mx-auto max-w-7xl space-y-7 px-4 sm:px-6 lg:px-8">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-[#176B45]">
+                    Arsip & Cerita
+                  </p>
+                  <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#1B2921] sm:text-3xl">
+                    Menelusuri Sejarah Desa
+                  </h2>
+                  <p className="mt-2 max-w-2xl text-sm text-[#7B887F]">
+                    Kisah perjalanan, temuan, dan bukti sejarah yang tersimpan di desa.
+                  </p>
+                </div>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/sejarah">
+                    Jelajahi Sejarah <ChevronRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+              <div className="grid gap-4 md:grid-cols-3">
+                {historyEntries.map((entry) => (
+                  <Link
+                    key={entry.id}
+                    href={`/sejarah/${entry.category.slug}`}
+                    className="group overflow-hidden rounded-2xl border border-[#E6ECE7] bg-[#F8FAF7] transition hover:-translate-y-1 hover:shadow-lg"
+                  >
+                    {entry.imageUrl && (
+                      <SafeImage
+                        src={entry.imageUrl}
+                        alt={entry.title}
+                        className="h-44 w-full"
+                      />
+                    )}
+                    <div className="space-y-2 p-4">
+                      <div className="flex flex-wrap gap-1">
+                        <Badge variant="secondary">{entry.category.name}</Badge>
+                        {entry.isDemoData && <Badge variant="warning">Demo</Badge>}
+                      </div>
+                      <h3 className="font-bold text-[#1B2921] group-hover:text-[#176B45]">
+                        {entry.title}
+                      </h3>
+                      <p className="line-clamp-3 text-sm text-[#7B887F]">
+                        {entry.description}
+                      </p>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#176B45]">
+                        {entry.year || "Baca cerita"}
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </Link>
+                ))}
               </div>
             </div>
           </section>

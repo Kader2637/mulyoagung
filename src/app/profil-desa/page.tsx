@@ -50,7 +50,7 @@ export default async function ProfilDesaPage() {
       {/* 1. Unified Editorial Hero */}
       <PageHero
         badge="Profil Resmi Wilayah"
-        title={profile?.villageName ?? "Desa Sukamaju"}
+        title={profile?.villageName ?? "Desa Mulyo Agung"}
         description={`${profile?.district}, ${profile?.regency}, ${profile?.province}`}
         breadcrumbLabel="Profil Desa"
         backgroundImage="/images/hero-profil.jpg"

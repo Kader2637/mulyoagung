@@ -7,12 +7,18 @@ const globalForPrisma = globalThis as unknown as {
 const existing = globalForPrisma.prisma;
 const hasLatestModels =
   existing &&
-  "villageBoundary" in existing &&
-  "locationCategory" in existing &&
-  "villageAgenda" in existing &&
-  "villageGalleryItem" in existing &&
-  "villageTimelineItem" in existing &&
-  "heroSlide" in existing;
+  typeof existing.villageBoundary === "object" &&
+  typeof existing.locationCategory === "object" &&
+  typeof existing.villageLocation === "object" &&
+  typeof existing.villageAgenda === "object" &&
+  typeof existing.villageGalleryItem === "object" &&
+  typeof existing.villageTimelineItem === "object" &&
+  typeof existing.heroSlide === "object" &&
+  typeof existing.roleFeatureAccess === "object" &&
+  typeof existing.historyCategory === "object" &&
+  typeof existing.historyEntry === "object" &&
+  typeof existing.villageOfficerTerm === "object" &&
+  typeof existing.villageOfficial === "object";
 
 export const prisma = hasLatestModels
   ? existing

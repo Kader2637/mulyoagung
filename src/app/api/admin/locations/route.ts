@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireStaffSession } from "@/lib/auth";
+import { requireFeatureSession } from "@/lib/auth";
 import { locationSchema } from "@/lib/validations";
 
 export async function GET() {
-  const session = await requireStaffSession();
+  const session = await requireFeatureSession("map");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const [locations, categories] = await Promise.all([
@@ -18,7 +18,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await requireStaffSession();
+  const session = await requireFeatureSession("map");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();

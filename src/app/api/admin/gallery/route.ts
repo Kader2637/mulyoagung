@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireStaffSession } from "@/lib/auth";
+import { requireFeatureSession } from "@/lib/auth";
 import { z } from "zod";
 
 const gallerySchema = z.object({
@@ -12,7 +12,7 @@ const gallerySchema = z.object({
 });
 
 export async function GET() {
-  const session = await requireStaffSession();
+  const session = await requireFeatureSession("gallery");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const items = await prisma.villageGalleryItem.findMany({
@@ -22,7 +22,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await requireStaffSession();
+  const session = await requireFeatureSession("gallery");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();

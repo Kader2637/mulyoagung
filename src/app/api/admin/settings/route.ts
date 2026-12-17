@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAdminSession, requireStaffSession } from "@/lib/auth";
+import { requireAdminFeatureSession, requireFeatureSession } from "@/lib/auth";
 import { z } from "zod";
 
 const profileSchema = z.object({
@@ -23,7 +23,7 @@ const profileSchema = z.object({
 });
 
 export async function GET() {
-  const session = await requireStaffSession();
+  const session = await requireFeatureSession("settings");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const profile = await prisma.villageProfile.findFirst();
@@ -31,7 +31,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const session = await requireAdminSession();
+  const session = await requireAdminFeatureSession("settings");
   if (!session) {
     return NextResponse.json(
       { error: "Hanya Admin Desa yang dapat mengubah pengaturan profil desa" },

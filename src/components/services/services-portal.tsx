@@ -51,7 +51,8 @@ export function ServicesPortal({ services }: { services: ServiceItem[] }) {
   return (
     <div className="space-y-8">
       {/* Search & Animated Tab Indicator */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between rounded-2xl border border-[#E6ECE7] bg-white p-4 shadow-xs">
+      {services.length > 0 && (
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between rounded-2xl border border-[#E6ECE7] bg-white p-4 shadow-xs">
         <div className="relative w-full lg:max-w-md group">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7B887F] transition-colors group-focus-within:text-[#176B45]" />
           <Input
@@ -90,9 +91,20 @@ export function ServicesPortal({ services }: { services: ServiceItem[] }) {
           })}
         </div>
       </div>
+      )}
 
       {/* Staggered Service Portal Rows */}
-      {filtered.length === 0 ? (
+      {services.length === 0 ? (
+        <div className="space-y-2 rounded-3xl border border-dashed border-[#D5E0D7] bg-white p-10 text-center">
+          <FileCheck2 className="mx-auto h-8 w-8 text-[#176B45]/50" />
+          <p className="text-sm font-semibold text-[#1B2921]">
+            Belum ada layanan yang tersedia
+          </p>
+          <p className="text-xs text-[#7B887F]">
+            Daftar layanan belum ditambahkan oleh pengelola desa.
+          </p>
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="rounded-3xl border border-[#E6ECE7] bg-white p-12 text-center space-y-2">
           <Sparkles className="h-7 w-7 text-[#176B45]/50 mx-auto" />
           <p className="text-sm font-semibold text-[#1B2921]">
