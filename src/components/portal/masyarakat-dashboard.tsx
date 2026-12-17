@@ -183,31 +183,38 @@ export function MasyarakatDashboard({
         />
       </section>
 
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="grid gap-4 lg:grid-cols-2">
         <PortalBarChart
-          title="Ringkasan aktivitas akun"
-          description="Jumlah pengajuan dan pengaduan berdasarkan status terbaru."
+          title="Status pengajuan surat"
+          description="Jumlah pengajuan surat yang diproses dan selesai."
           loading={loading}
           items={[
             {
-              label: "Surat diproses",
+              label: "Diproses",
               value: data.requests.filter(
                 (item) => !["SELESAI", "DITOLAK"].includes(item.status)
               ).length,
               color: "bg-sky-500",
             },
             {
-              label: "Surat selesai",
+              label: "Selesai",
               value: data.requests.filter((item) => item.status === "SELESAI").length,
               color: "bg-emerald-600",
             },
+          ]}
+        />
+        <PortalBarChart
+          title="Status pengaduan"
+          description="Jumlah pengaduan yang sedang diproses dan selesai."
+          loading={loading}
+          items={[
             {
-              label: "Pengaduan diproses",
+              label: "Diproses",
               value: data.complaints.filter((item) => item.status === "DIPROSES").length,
               color: "bg-amber-500",
             },
             {
-              label: "Pengaduan selesai",
+              label: "Selesai",
               value: data.complaints.filter((item) => item.status === "SELESAI").length,
               color: "bg-[#176B45]",
             },
