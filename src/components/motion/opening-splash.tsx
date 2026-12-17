@@ -25,14 +25,6 @@ function SplashVideo({ villageName }: { villageName: string }) {
     return () => clearTimeout(timer);
   }, [videoStarted]);
 
-  useEffect(() => {
-    if (!videoStarted) return;
-    const timer = setTimeout(() => {
-      setVisible(false);
-    }, 3800);
-    return () => clearTimeout(timer);
-  }, [videoStarted]);
-
   return (
     <AnimatePresence>
       {visible && (
@@ -52,7 +44,7 @@ function SplashVideo({ villageName }: { villageName: string }) {
             preload="auto"
             className="absolute inset-0 h-full w-full object-cover"
             onLoadedMetadata={(event) => {
-              event.currentTarget.playbackRate = 0.9;
+              event.currentTarget.playbackRate = 0.5;
             }}
             onPlaying={() => setVideoStarted(true)}
             onEnded={() => setVisible(false)}
@@ -91,7 +83,7 @@ function SplashVideo({ villageName }: { villageName: string }) {
             <motion.div
               initial={{ scaleX: 0 }}
               animate={{ scaleX: videoStarted ? 1 : 0 }}
-              transition={{ duration: 2.7, ease: "linear" }}
+              transition={{ duration: 4.8, ease: "linear" }}
               className="h-full origin-left bg-emerald-300"
             />
           </div>
