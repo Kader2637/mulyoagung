@@ -3,14 +3,12 @@
 import { useEffect, useState } from "react";
 import {
   BadgeCheck,
-  Building2,
   Check,
-  ChevronDown,
   Clock3,
+  Eye,
   Loader2,
   MapPin,
   RotateCw,
-  UserRound,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { formatDate } from "@/lib/utils";
 import { Pagination, usePagination } from "@/components/ui/pagination";
+import { FormModal } from "@/components/admin/form-modal";
 
 interface Registration {
   id: string;
@@ -46,7 +45,7 @@ export default function AdminRegistrationsPage() {
   const [loadError, setLoadError] = useState("");
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [rejectionNotes, setRejectionNotes] = useState<Record<string, string>>({});
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selectedRegistration, setSelectedRegistration] = useState<Registration | null>(null);
   const pagination = usePagination(registrations);
 
   async function fetchRegistrations(): Promise<Registration[]> {
@@ -146,6 +145,7 @@ export default function AdminRegistrationsPage() {
       setRegistrations((current) =>
         current.filter((item) => item.id !== registration.id)
       );
+      setSelectedRegistration(null);
       toast.success(
         decision === "APPROVE"
           ? `Pendaftaran ${registration.name} disetujui.`
@@ -223,174 +223,51 @@ export default function AdminRegistrationsPage() {
           </p>
         </div>
       ) : (
-        <section aria-label="Pendaftaran menunggu persetujuan" className="space-y-4">
-          {pagination.pageItems.map((registration) => {
-            const isUmkm = registration.role.code === "UMKM";
-            const isReviewing = reviewingId === registration.id;
-            const isExpanded = expandedId === registration.id;
-            return (
-              <article
-                key={registration.id}
-                className="overflow-hidden rounded-3xl border border-[#E3EAE4] bg-white shadow-[0_8px_28px_-24px_rgba(27,41,33,0.5)]"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EDF1EE] px-5 py-5 sm:px-7">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF5EF] text-[#176B45]">
-                      {isUmkm ? (
-                        <Building2 className="h-5 w-5" />
-                      ) : (
-                        <UserRound className="h-5 w-5" />
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <h2 className="break-words text-base font-bold text-[#1B2921] sm:text-lg">
-                        {registration.name}
-                      </h2>
-                      <p className="mt-1 break-all text-sm text-[#68766D]">
+        <section aria-label="Pendaftaran menunggu persetujuan" className="overflow-x-auto rounded-2xl border border-[#E3EAE4] bg-white">
+          <table className="w-full min-w-[700px] border-collapse text-sm">
+            <thead className="bg-[#F7FAF7] text-left text-xs uppercase tracking-wide text-[#68766D]">
+              <tr>
+                <th className="px-4 py-3 font-semibold">Pendaftar</th>
+                <th className="px-4 py-3 font-semibold">Jenis Akun</th>
+                <th className="px-4 py-3 font-semibold">Tanggal Daftar</th>
+                <th className="px-4 py-3 text-right font-semibold">Detail</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E6ECE7]">
+              {pagination.pageItems.map((registration) => {
+                const isUmkm = registration.role.code === "UMKM";
+                return (
+                  <tr key={registration.id} className="hover:bg-[#FCFDFC]">
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-[#1B2921]">{registration.name}</p>
+                      <p className="break-all text-xs text-[#68766D]">
                         {registration.email}
                         {registration.phone ? ` · ${registration.phone}` : ""}
                       </p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={isUmkm ? "secondary" : "default"}>
-                      {isUmkm ? "Pelaku UMKM" : "Warga"}
-                    </Badge>
-                    <span className="text-xs text-[#87938B]">
-                      Masuk {formatDate(registration.createdAt)}
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setExpandedId(isExpanded ? null : registration.id)}
-                    >
-                      Detail
-                      <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
-                    </Button>
-                  </div>
-                </div>
-
-                {isExpanded && (
-                  <>
-                <div className="grid gap-5 px-5 py-5 sm:px-7 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
-                  <div className="grid content-start gap-3 sm:grid-cols-2">
-                    <div className="rounded-xl bg-[#F7FAF7] p-3.5">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#7B887F]">
-                        NIK
-                      </p>
-                      <p className="mt-1 font-mono text-sm font-semibold tracking-wide text-[#263B2E]">
-                        {registration.nik || "Belum diisi"}
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-[#F7FAF7] p-3.5">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#7B887F]">
-                        Wilayah RT / RW
-                      </p>
-                      <p className="mt-1 text-sm font-semibold text-[#263B2E]">
-                        RT {registration.rt || "—"} / RW {registration.rw || "—"}
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-[#F7FAF7] p-3.5 sm:col-span-2">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#7B887F]">
-                        Alamat domisili
-                      </p>
-                      <p className="mt-1 flex items-start gap-2 text-sm leading-6 text-[#263B2E]">
-                        <MapPin className="mt-1 h-4 w-4 shrink-0 text-[#176B45]" />
-                        {registration.address || "Belum diisi"}
-                      </p>
-                    </div>
-                  </div>
-
-                  {isUmkm && registration.umkmProfile && (
-                    <div className="rounded-2xl border border-[#E9E0D4] bg-[#FBF8F3] p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A5A24]">
-                            Profil usaha
-                          </p>
-                          <h3 className="mt-1 font-bold text-[#3D3021]">
-                            {registration.umkmProfile.name}
-                          </h3>
-                        </div>
-                        <Badge variant="secondary" className="bg-white text-[#684A29]">
-                          {registration.umkmProfile.category.name}
-                        </Badge>
-                      </div>
-                      <p className="mt-3 text-sm leading-6 text-[#685A49]">
-                        {registration.umkmProfile.description}
-                      </p>
-                      <p className="mt-3 text-xs leading-5 text-[#756957]">
-                        {registration.umkmProfile.location}
-                        <span className="mx-1.5">·</span>
-                        WhatsApp {registration.umkmProfile.whatsapp}
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-4 border-t border-[#EDF1EE] bg-[#FCFDFC] px-5 py-5 sm:px-7 lg:flex-row lg:items-end lg:justify-between">
-                  <div className="w-full lg:max-w-md">
-                    <label
-                      htmlFor={`rejection-note-${registration.id}`}
-                      className="mb-1.5 block text-xs font-semibold text-[#58665D]"
-                    >
-                      Catatan jika ditolak
-                    </label>
-                    <Textarea
-                      id={`rejection-note-${registration.id}`}
-                      rows={2}
-                      maxLength={1000}
-                      value={rejectionNotes[registration.id] || ""}
-                      onChange={(event) =>
-                        setRejectionNotes((current) => ({
-                          ...current,
-                          [registration.id]: event.target.value,
-                        }))
-                      }
-                      placeholder="Jelaskan data yang perlu diperbaiki pemohon"
-                      className="resize-y rounded-xl border-[#DCE7DE] bg-white"
-                    />
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isReviewing}
-                      onClick={() =>
-                        void reviewRegistration(registration, "REJECT")
-                      }
-                      className="border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800"
-                    >
-                      {isReviewing ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <X className="h-4 w-4" />
-                      )}
-                      Tolak
-                    </Button>
-                    <Button
-                      type="button"
-                      disabled={isReviewing}
-                      onClick={() =>
-                        void reviewRegistration(registration, "APPROVE")
-                      }
-                      className="bg-[#176B45] text-white hover:bg-[#135838]"
-                    >
-                      {isReviewing ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Check className="h-4 w-4" />
-                      )}
-                      Setujui akun
-                    </Button>
-                  </div>
-                </div>
-                  </>
-                )}
-              </article>
-            );
-          })}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant={isUmkm ? "secondary" : "default"}>
+                        {isUmkm ? "Pelaku UMKM" : "Warga"}
+                      </Badge>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-[#68766D]">
+                      {formatDate(registration.createdAt)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setSelectedRegistration(registration)}
+                      >
+                        <Eye className="h-4 w-4" /> Detail
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
           <Pagination
             page={pagination.page}
             pageCount={pagination.pageCount}
@@ -399,6 +276,126 @@ export default function AdminRegistrationsPage() {
           />
         </section>
       )}
+
+      <FormModal
+        open={Boolean(selectedRegistration)}
+        title={selectedRegistration ? `Detail pendaftaran · ${selectedRegistration.name}` : "Detail pendaftaran"}
+        onClose={() => setSelectedRegistration(null)}
+      >
+        {selectedRegistration && (() => {
+          const registration = selectedRegistration;
+          const isUmkm = registration.role.code === "UMKM";
+          const isReviewing = reviewingId === registration.id;
+          return (
+            <div className="space-y-5 p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={isUmkm ? "secondary" : "default"}>
+                  {isUmkm ? "Pelaku UMKM" : "Warga"}
+                </Badge>
+                <span className="text-xs text-[#87938B]">
+                  Mendaftar {formatDate(registration.createdAt)}
+                </span>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl bg-[#F7FAF7] p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#7B887F]">Email</p>
+                  <p className="mt-1 break-all text-sm font-semibold text-[#263B2E]">{registration.email}</p>
+                </div>
+                <div className="rounded-xl bg-[#F7FAF7] p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#7B887F]">Telepon</p>
+                  <p className="mt-1 text-sm font-semibold text-[#263B2E]">{registration.phone || "Belum diisi"}</p>
+                </div>
+                <div className="rounded-xl bg-[#F7FAF7] p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#7B887F]">NIK</p>
+                  <p className="mt-1 font-mono text-sm font-semibold tracking-wide text-[#263B2E]">
+                    {registration.nik || "Belum diisi"}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[#F7FAF7] p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#7B887F]">Wilayah RT / RW</p>
+                  <p className="mt-1 text-sm font-semibold text-[#263B2E]">
+                    RT {registration.rt || "—"} / RW {registration.rw || "—"}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[#F7FAF7] p-3.5 sm:col-span-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#7B887F]">Alamat domisili</p>
+                  <p className="mt-1 flex items-start gap-2 text-sm leading-6 text-[#263B2E]">
+                    <MapPin className="mt-1 h-4 w-4 shrink-0 text-[#176B45]" />
+                    {registration.address || "Belum diisi"}
+                  </p>
+                </div>
+              </div>
+
+              {isUmkm && registration.umkmProfile && (
+                <div className="rounded-2xl border border-[#E9E0D4] bg-[#FBF8F3] p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A5A24]">Profil usaha</p>
+                      <h3 className="mt-1 font-bold text-[#3D3021]">{registration.umkmProfile.name}</h3>
+                    </div>
+                    <Badge variant="secondary" className="bg-white text-[#684A29]">
+                      {registration.umkmProfile.category.name}
+                    </Badge>
+                  </div>
+                  <p className="mt-3 text-sm leading-6 text-[#685A49]">
+                    {registration.umkmProfile.description}
+                  </p>
+                  <p className="mt-3 text-xs leading-5 text-[#756957]">
+                    {registration.umkmProfile.location} · WhatsApp {registration.umkmProfile.whatsapp}
+                  </p>
+                </div>
+              )}
+
+              <div className="space-y-3 border-t border-[#EDF1EE] pt-4">
+                <div>
+                  <label
+                    htmlFor={`rejection-note-${registration.id}`}
+                    className="mb-1.5 block text-xs font-semibold text-[#58665D]"
+                  >
+                    Catatan jika ditolak
+                  </label>
+                  <Textarea
+                    id={`rejection-note-${registration.id}`}
+                    rows={3}
+                    maxLength={1000}
+                    value={rejectionNotes[registration.id] || ""}
+                    onChange={(event) =>
+                      setRejectionNotes((current) => ({
+                        ...current,
+                        [registration.id]: event.target.value,
+                      }))
+                    }
+                    placeholder="Jelaskan data yang perlu diperbaiki pemohon"
+                    className="resize-y rounded-xl border-[#DCE7DE] bg-white"
+                  />
+                </div>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isReviewing}
+                    onClick={() => void reviewRegistration(registration, "REJECT")}
+                    className="border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800"
+                  >
+                    {isReviewing ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
+                    Tolak
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={isReviewing}
+                    onClick={() => void reviewRegistration(registration, "APPROVE")}
+                    className="bg-[#176B45] text-white hover:bg-[#135838]"
+                  >
+                    {isReviewing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                    Setujui akun
+                  </Button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+      </FormModal>
     </div>
   );
 }

@@ -151,20 +151,6 @@ export async function POST(request: Request) {
       }
     }
 
-    const hasReadWriteToken = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
-    const hasOidcCredentials = Boolean(
-      process.env.VERCEL_OIDC_TOKEN?.trim() && process.env.BLOB_STORE_ID?.trim()
-    );
-    if (!hasReadWriteToken && !hasOidcCredentials) {
-      return NextResponse.json(
-        {
-          error:
-            "Token penyimpanan belum dikonfigurasi. Tambahkan BLOB_READ_WRITE_TOKEN dari Vercel Blob ke environment aplikasi, lalu restart atau deploy ulang.",
-        },
-        { status: 503 }
-      );
-    }
-
     const formData = await request.formData();
     const file = formData.get("file");
 
@@ -253,6 +239,18 @@ export async function POST(request: Request) {
       console.error("Vercel Blob store is suspended:", error);
       return NextResponse.json(
         { error: "Vercel Blob store sedang ditangguhkan. Periksa status store di Vercel." },
+        { status: 503 }
+      );
+    }
+    if (
+      error instanceof Error &&
+      /No blob credentials found|No read-write token found/i.test(error.message)
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Autentikasi Vercel Blob tidak tersedia untuk proses ini. Di Vercel, pastikan store terhubung ke project dan environment yang aktif; untuk lokal jalankan `vercel env pull`; untuk hosting lain set BLOB_READ_WRITE_TOKEN.",
+        },
         { status: 503 }
       );
     }

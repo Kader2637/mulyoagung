@@ -118,7 +118,7 @@ export function OfficialMemberFormPage({
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="w-full space-y-6">
       <Button asChild variant="outline">
         <Link href={`/superadmin/perangkat/${termId}`}>
           <ArrowLeft className="h-4 w-4" /> Kembali ke Perangkat
@@ -136,7 +136,7 @@ export function OfficialMemberFormPage({
 
       <form
         onSubmit={saveOfficial}
-        className="space-y-5 rounded-3xl border border-[#DCE9DF] bg-white p-5 shadow-sm sm:p-7"
+        className="space-y-4 rounded-2xl border border-[#E6ECE7] bg-white p-6"
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">

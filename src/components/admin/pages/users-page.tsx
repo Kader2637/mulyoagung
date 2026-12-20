@@ -1,8 +1,9 @@
+
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Download, Loader2, Plus, Search, Upload, UserRoundPlus } from "lucide-react";
+import { Download, Eye, Loader2, Plus, Search, Upload, UserRoundPlus } from "lucide-react";
 import { FormModal } from "@/components/admin/form-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<UserRow | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [search, setSearch] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -182,12 +184,12 @@ export default function AdminUsersPage() {
             Impor Excel
           </Button>
           <Button type="button" onClick={() => setShowForm(true)}>
-            <Plus className="h-4 w-4" /> Tambah pengguna
+            <Plus className="h-4 w-4" /> Tambah
           </Button>
         </div>
       </header>
 
-      <FormModal open={showForm} title="Tambah pengguna" onClose={() => setShowForm(false)}>
+      <FormModal open={showForm} title="Tambah" onClose={() => setShowForm(false)}>
         <form onSubmit={createUser} className="space-y-4 p-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -259,21 +261,54 @@ export default function AdminUsersPage() {
       ) : filteredUsers.length === 0 ? (
         <EmptyState title="Pengguna tidak ditemukan" description={users.length ? "Coba kata pencarian lain." : "Akun pengguna akan muncul setelah dibuat atau diimpor."} />
       ) : (
-        <div className="space-y-3">
-          {pagination.pageItems.map((user) => (
-            <article key={user.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-[#E6ECE7] bg-white p-4 sm:flex-row sm:items-center">
-              <div className="min-w-0">
-                <p className="font-semibold text-[#1B2921]">{user.name}</p>
-                <p className="break-all text-sm text-[#7B887F]">{user.email}{user.phone ? ` · ${user.phone}` : ""}</p>
-                <p className="mt-1 text-xs text-[#87938B]">Dibuat {formatDate(user.createdAt, true)}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">{user.role.name}</Badge>
-                <Badge variant={user.isActive ? "success" : "destructive"}>{user.isActive ? user.registrationStatus : "Nonaktif"}</Badge>
-                {user.mustChangePassword && <Badge variant="warning">Wajib ganti sandi</Badge>}
-              </div>
-            </article>
-          ))}
+        <div className="overflow-x-auto rounded-2xl border border-[#E6ECE7] bg-white">
+          <table className="w-full min-w-[760px] border-collapse text-sm">
+            <thead className="bg-[#F8FAF7] text-left text-xs uppercase tracking-wide text-[#68766D]">
+              <tr>
+                <th className="px-4 py-3 font-semibold">Nama / Email</th>
+                <th className="px-4 py-3 font-semibold">Jenis Akun</th>
+                <th className="px-4 py-3 font-semibold">Status</th>
+                <th className="px-4 py-3 font-semibold">Tanggal Dibuat</th>
+                <th className="px-4 py-3 text-right font-semibold">Detail</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E6ECE7]">
+              {pagination.pageItems.map((user) => (
+                <tr key={user.id} className="hover:bg-[#FCFDFC]">
+                  <td className="px-4 py-3">
+                    <p className="font-semibold text-[#1B2921]">{user.name}</p>
+                    <p className="break-all text-xs text-[#7B887F]">{user.email}</p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge variant="secondary">{user.role.name}</Badge>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      <Badge variant={user.isActive ? "success" : "destructive"}>
+                        {user.isActive ? user.registrationStatus : "Nonaktif"}
+                      </Badge>
+                      {user.mustChangePassword && (
+                        <Badge variant="warning">Wajib ganti sandi</Badge>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-[#68766D]">
+                    {formatDate(user.createdAt, true)}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setSelectedUser(user)}
+                    >
+                      <Eye className="h-4 w-4" /> Detail
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           <Pagination
             page={pagination.page}
             pageCount={pagination.pageCount}
@@ -282,6 +317,52 @@ export default function AdminUsersPage() {
           />
         </div>
       )}
+
+      <FormModal
+        open={Boolean(selectedUser)}
+        title="Detail pengguna"
+        onClose={() => setSelectedUser(null)}
+      >
+        {selectedUser && (
+          <div className="space-y-5 p-5">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl bg-[#F8FAF7] p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#7B887F]">Nama</p>
+                <p className="mt-1 font-semibold text-[#1B2921]">{selectedUser.name}</p>
+              </div>
+              <div className="rounded-xl bg-[#F8FAF7] p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#7B887F]">Jenis akun</p>
+                <p className="mt-1 font-semibold text-[#1B2921]">{selectedUser.role.name}</p>
+              </div>
+              <div className="rounded-xl bg-[#F8FAF7] p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#7B887F]">Email</p>
+                <p className="mt-1 break-all font-medium text-[#1B2921]">{selectedUser.email}</p>
+              </div>
+              <div className="rounded-xl bg-[#F8FAF7] p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#7B887F]">Telepon</p>
+                <p className="mt-1 font-medium text-[#1B2921]">{selectedUser.phone || "Belum diisi"}</p>
+              </div>
+              <div className="rounded-xl bg-[#F8FAF7] p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#7B887F]">Status akun</p>
+                <p className="mt-1 font-medium text-[#1B2921]">
+                  {selectedUser.isActive ? selectedUser.registrationStatus : "Nonaktif"}
+                </p>
+              </div>
+              <div className="rounded-xl bg-[#F8FAF7] p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#7B887F]">Dibuat</p>
+                <p className="mt-1 font-medium text-[#1B2921]">
+                  {formatDate(selectedUser.createdAt, true)}
+                </p>
+              </div>
+            </div>
+            {selectedUser.mustChangePassword && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                Pengguna wajib mengganti kata sandi saat login berikutnya.
+              </p>
+            )}
+          </div>
+        )}
+      </FormModal>
     </div>
   );
 }
