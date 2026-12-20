@@ -377,37 +377,62 @@ export function HamletManager({
         </div>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto rounded-2xl border border-[#E6ECE7] bg-white p-2">
+      <nav className="flex gap-6 overflow-x-auto border-b border-[#E6ECE7]" aria-label="Bagian data dusun">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             type="button"
             onClick={() => { setActiveTab(tab.key); setShowContentForm(false); }}
-            className={`shrink-0 rounded-xl px-3 py-2 text-sm font-medium ${activeTab === tab.key ? "bg-[#176B45] text-white" : "text-[#58665D] hover:bg-[#F3F7F4]"}`}
+            aria-current={activeTab === tab.key ? "page" : undefined}
+            className={`shrink-0 border-b-2 px-1 py-3 text-sm font-semibold transition-colors ${activeTab === tab.key ? "border-[#176B45] text-[#176B45]" : "border-transparent text-[#68766D] hover:border-[#C8D7CC] hover:text-[#1B2921]"}`}
           >
             {tab.label}
           </button>
         ))}
-      </div>
+      </nav>
 
       {activeTab === "profile" ? (
-        <section className="space-y-5 rounded-2xl border border-[#E6ECE7] bg-white p-5 sm:p-7">
-          <SafeImage
-            src={hamlet.coverImageUrl || "/images/hero-profil.jpg"}
-            alt={`Cover ${hamlet.name}`}
-            className="h-56 w-full rounded-xl object-cover"
-            fallbackLabel={hamlet.name}
-          />
-          {hamlet.isDemoData && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Data dusun ini ditandai sebagai data demo. Verifikasi seluruh informasi sebelum menggantinya dengan data resmi.</p>}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {PROFILE_FIELDS.filter((field) => field.type !== "checkbox" && field.key !== "coverImageUrl").map((field) => (
-              <div key={field.key} className={field.key === "description" ? "sm:col-span-2" : ""}>
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#7B887F]">{field.label}</p>
-                <p className="mt-1 whitespace-pre-line text-sm text-[#1B2921]">{String(profileForm[field.key] || "Belum diisi")}</p>
-              </div>
-            ))}
+        <section className="grid gap-6 rounded-2xl border border-[#E6ECE7] bg-white p-5 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.2fr)]">
+          <div className="space-y-4">
+            <SafeImage
+              src={hamlet.coverImageUrl || "/images/hero-profil.jpg"}
+              alt={`Cover ${hamlet.name}`}
+              className="aspect-[4/3] w-full rounded-xl object-cover"
+              fallbackLabel={hamlet.name}
+            />
+            {hamlet.isDemoData && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                Data dusun ini masih simulasi. Verifikasi informasi sebelum dipublikasikan sebagai data resmi.
+              </p>
+            )}
+            <Button type="button" onClick={openProfileEditor}>
+              <Pencil className="h-4 w-4" /> Edit Profil
+            </Button>
           </div>
-          <Button type="button" onClick={openProfileEditor}><Pencil className="h-4 w-4" /> Edit Profil & Pengaturan</Button>
+          <div className="space-y-5">
+            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+              {PROFILE_FIELDS
+                .filter((field) =>
+                  field.type !== "checkbox" &&
+                  field.key !== "coverImageUrl" &&
+                  field.key !== "description"
+                )
+                .map((field) => (
+                  <div key={field.key}>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#7B887F]">{field.label}</p>
+                    <p className="mt-1 whitespace-pre-line text-sm text-[#1B2921]">
+                      {String(profileForm[field.key] || "Belum diisi")}
+                    </p>
+                  </div>
+                ))}
+            </div>
+            <div className="border-t border-[#E6ECE7] pt-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#7B887F]">Deskripsi</p>
+              <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#46564C]">
+                {String(profileForm.description || "Belum diisi")}
+              </p>
+            </div>
+          </div>
         </section>
       ) : (
         <div className="space-y-4">
@@ -452,27 +477,69 @@ export function HamletManager({
           {activeItems.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#C9D8CE] bg-white p-10 text-center text-sm text-[#7B887F]">Belum ada data pada bagian ini.</div>
           ) : (
-            <div className="space-y-3">
-              {activeItems.map((item) => {
-                const title = String(item.title || item.label || item.key || "Tanpa judul");
-                const published = typeof item.isPublished === "boolean" ? item.isPublished : null;
-                const summary = String(item.summary || item.caption || item.excerpt || item.description || "");
-                return (
-                  <article key={item.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-[#E6ECE7] bg-white p-4 sm:flex-row sm:items-center">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold text-[#1B2921]">{title}</h3>
-                        {published !== null && <Badge className={published ? "" : "bg-slate-100 text-slate-600"}>{published ? "Publik" : "Draft"}</Badge>}
-                      </div>
-                      <p className="mt-1 line-clamp-2 text-sm text-[#7B887F]">{summary || (activeResource === "statistics" ? `${item.value ?? 0} ${item.unit || ""}` : "")}</p>
-                    </div>
-                    <div className="flex shrink-0 gap-2">
-                      <Button type="button" variant="outline" size="sm" onClick={() => openEditContent(activeTab, item)}><Pencil className="h-3.5 w-3.5" /> Edit</Button>
-                      <Button type="button" variant="outline" size="sm" className="text-red-700 hover:bg-red-50" onClick={() => deleteContent(activeTab, item)}><Trash2 className="h-3.5 w-3.5" /> Hapus</Button>
-                    </div>
-                  </article>
-                );
-              })}
+            <div className="overflow-x-auto rounded-2xl border border-[#E6ECE7] bg-white">
+              <table className="w-full min-w-[760px] border-collapse text-sm">
+                <thead className="bg-[#F8FAF7] text-left text-xs uppercase tracking-wide text-[#68766D]">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Judul</th>
+                    <th className="px-4 py-3 font-semibold">Ringkasan</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 text-right font-semibold">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E6ECE7]">
+                  {activeItems.map((item) => {
+                    const title = String(item.title || item.label || item.key || "Tanpa judul");
+                    const published = typeof item.isPublished === "boolean" ? item.isPublished : null;
+                    const summary = String(
+                      item.summary ||
+                      item.caption ||
+                      item.excerpt ||
+                      item.description ||
+                      (activeResource === "statistics" ? `${item.value ?? 0} ${item.unit || ""}` : "")
+                    );
+                    const imageUrl = typeof item.imageUrl === "string" ? item.imageUrl : "";
+                    return (
+                      <tr key={item.id} className="hover:bg-[#FCFDFC]">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            {imageUrl && (
+                              <SafeImage
+                                src={imageUrl}
+                                alt={title}
+                                className="h-12 w-16 shrink-0 rounded-lg object-cover"
+                              />
+                            )}
+                            <span className="font-semibold text-[#1B2921]">{title}</span>
+                          </div>
+                        </td>
+                        <td className="max-w-md px-4 py-3 text-[#68766D]">
+                          <p className="line-clamp-2">{summary || "—"}</p>
+                        </td>
+                        <td className="px-4 py-3">
+                          {published === null ? (
+                            <span className="text-xs text-[#87938B]">—</span>
+                          ) : (
+                            <Badge variant={published ? "success" : "secondary"}>
+                              {published ? "Publik" : "Draft"}
+                            </Badge>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex justify-end gap-2">
+                            <Button type="button" variant="outline" size="sm" onClick={() => openEditContent(activeTab, item)}>
+                              <Pencil className="h-3.5 w-3.5" /> Edit
+                            </Button>
+                            <Button type="button" variant="destructive" size="sm" onClick={() => deleteContent(activeTab, item)}>
+                              <Trash2 className="h-3.5 w-3.5" /> Hapus
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </div>

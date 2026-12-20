@@ -4,13 +4,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
-  ArrowRight,
+  Eye,
   Loader2,
   Plus,
   Search,
   Trash2,
-  Users,
-  UsersRound,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -175,8 +173,8 @@ export default function AdminHamletsPage({
         <div className="rounded-2xl border border-dashed border-[#C9D8CE] bg-white p-10 text-center text-sm text-[#7B887F]">Belum ada data dusun.</div>
       ) : (
         <>
-          <section className="space-y-4 rounded-2xl border border-[#E6ECE7] bg-white p-4 sm:p-5">
-            <div className="relative">
+          <section className="flex flex-col gap-3 rounded-2xl border border-[#E6ECE7] bg-white p-4 lg:flex-row lg:items-center">
+            <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B887F]" />
               <Input
                 value={search}
@@ -186,38 +184,32 @@ export default function AdminHamletsPage({
                 className="pl-9"
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1.5 text-xs font-semibold text-[#58665D]">
-                Status publikasi
-                <select
-                  value={publicationFilter}
-                  onChange={(event) =>
-                    setPublicationFilter(event.target.value as PublicationFilter)
-                  }
-                  className="flex h-10 w-full rounded-xl border border-[#E6ECE7] bg-white px-3 text-sm font-normal text-[#1B2921]"
-                >
-                  <option value="all">Semua status</option>
-                  <option value="published">Publik</option>
-                  <option value="draft">Draft</option>
-                </select>
-              </label>
-              <label className="space-y-1.5 text-xs font-semibold text-[#58665D]">
-                Jenis data
-                <select
-                  value={dataFilter}
-                  onChange={(event) =>
-                    setDataFilter(event.target.value as DataFilter)
-                  }
-                  className="flex h-10 w-full rounded-xl border border-[#E6ECE7] bg-white px-3 text-sm font-normal text-[#1B2921]"
-                >
-                  <option value="all">Semua data</option>
-                  <option value="verified">Data terverifikasi</option>
-                  <option value="demo">Data simulasi</option>
-                </select>
-              </label>
-            </div>
-            <p className="text-xs text-[#7B887F]" aria-live="polite">
-              Menampilkan {filteredHamlets.length} dari {hamlets.length} dusun
+            <select
+              aria-label="Filter status publikasi"
+              value={publicationFilter}
+              onChange={(event) =>
+                setPublicationFilter(event.target.value as PublicationFilter)
+              }
+              className="h-11 w-full rounded-xl border border-[#E6ECE7] bg-white px-3 text-sm text-[#1B2921] lg:w-44"
+            >
+              <option value="all">Semua status</option>
+              <option value="published">Publik</option>
+              <option value="draft">Draft</option>
+            </select>
+            <select
+              aria-label="Filter jenis data"
+              value={dataFilter}
+              onChange={(event) =>
+                setDataFilter(event.target.value as DataFilter)
+              }
+              className="h-11 w-full rounded-xl border border-[#E6ECE7] bg-white px-3 text-sm text-[#1B2921] lg:w-48"
+            >
+              <option value="all">Semua data</option>
+              <option value="verified">Terverifikasi</option>
+              <option value="demo">Simulasi</option>
+            </select>
+            <p className="shrink-0 text-xs text-[#7B887F]" aria-live="polite">
+              {filteredHamlets.length} dari {hamlets.length} dusun
             </p>
           </section>
 
@@ -232,106 +224,84 @@ export default function AdminHamletsPage({
               </p>
             </div>
           ) : (
-            <div className="grid gap-5 md:grid-cols-2">
-              {pageItems.map((hamlet) => (
-                <article
-                  key={hamlet.id}
-                  className="group overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#176B45]/35 hover:shadow-md"
-                >
-                  <div className="relative aspect-[16/8] overflow-hidden bg-[#EAF5EF]">
-                    <SafeImage
-                      src={hamlet.coverImageUrl || "/images/hero-profil.jpg"}
-                      alt={`Foto ${hamlet.name}`}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      fallbackLabel={hamlet.name}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B1E14]/60 via-transparent to-black/5" />
-                    <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-                      <Badge
-                        className={
-                          hamlet.isPublished
-                            ? "border border-white/30 bg-white/95 text-[#176B45]"
-                            : "border border-white/30 bg-slate-100/95 text-slate-700"
-                        }
-                      >
-                        {hamlet.isPublished ? "Publik" : "Draft"}
-                      </Badge>
-                      {hamlet.isDemoData && (
-                        <Badge className="border border-white/30 bg-amber-100/95 text-amber-900">
-                          Data simulasi
-                        </Badge>
-                      )}
-                    </div>
-                    <h2 className="absolute inset-x-4 bottom-4 text-xl font-bold text-white drop-shadow">
-                      {hamlet.name}
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(hamlet)}
-                      aria-label={`Hapus ${hamlet.name}`}
-                      className="absolute right-3 top-3 rounded-lg bg-white/95 p-2 text-red-600 shadow-sm transition-colors hover:bg-red-50"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  <div className="space-y-4 p-5">
-                    <p className="line-clamp-2 min-h-10 text-sm leading-relaxed text-[#58665D]">
-                      {hamlet.description}
-                    </p>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      <div className="rounded-xl bg-[#F5F8F5] p-3">
-                        <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-[#7B887F]">
-                          <Users className="h-3 w-3 text-[#176B45]" /> Penduduk
+            <div className="overflow-x-auto rounded-2xl border border-[#E6ECE7] bg-white">
+              <table className="w-full min-w-[980px] border-collapse text-sm">
+                <thead className="bg-[#F8FAF7] text-left text-xs uppercase tracking-wide text-[#68766D]">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Dusun</th>
+                    <th className="px-4 py-3 font-semibold">Penduduk / KK</th>
+                    <th className="px-4 py-3 font-semibold">Konten</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 text-right font-semibold">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E6ECE7]">
+                  {pageItems.map((hamlet) => (
+                    <tr key={hamlet.id} className="hover:bg-[#FCFDFC]">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <SafeImage
+                            src={hamlet.coverImageUrl || "/images/hero-profil.jpg"}
+                            alt={hamlet.name}
+                            className="h-14 w-20 shrink-0 rounded-lg object-cover"
+                            fallbackLabel={hamlet.name}
+                          />
+                          <div className="min-w-0 max-w-md">
+                            <p className="font-semibold text-[#1B2921]">{hamlet.name}</p>
+                            <p className="line-clamp-2 text-xs leading-5 text-[#7B887F]">
+                              {hamlet.description}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-[#46564C]">
+                        <p>{hamlet.population.toLocaleString("id-ID")} penduduk</p>
+                        <p className="mt-1 text-xs text-[#7B887F]">
+                          {hamlet.householdCount.toLocaleString("id-ID")} KK
                         </p>
-                        <p className="mt-1 text-sm font-bold text-[#1B2921]">
-                          {hamlet.population.toLocaleString("id-ID")}
+                      </td>
+                      <td className="px-4 py-3 text-xs leading-5 text-[#68766D]">
+                        <p>Galeri {hamlet._count.gallery} · Berita {hamlet._count.news}</p>
+                        <p>
+                          Potensi {hamlet._count.potentials} · Kegiatan {hamlet._count.agendas}
                         </p>
-                      </div>
-                      <div className="rounded-xl bg-[#F5F8F5] p-3">
-                        <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-[#7B887F]">
-                          <UsersRound className="h-3 w-3 text-[#176B45]" /> KK
-                        </p>
-                        <p className="mt-1 text-sm font-bold text-[#1B2921]">
-                          {hamlet.householdCount.toLocaleString("id-ID")}
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-[#F5F8F5] p-3">
-                        <p className="text-[10px] uppercase tracking-wide text-[#7B887F]">
-                          Galeri
-                        </p>
-                        <p className="mt-1 text-sm font-bold text-[#1B2921]">
-                          {hamlet._count.gallery}
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-[#F5F8F5] p-3">
-                        <p className="text-[10px] uppercase tracking-wide text-[#7B887F]">
-                          Konten
-                        </p>
-                        <p className="mt-1 text-sm font-bold text-[#1B2921]">
-                          {hamlet._count.news +
-                            hamlet._count.potentials +
-                            hamlet._count.agendas}
-                        </p>
-                      </div>
-                    </div>
-                    <Link
-                      href={`${basePath}/dusun/${hamlet.id}`}
-                      className="inline-flex items-center gap-2 border-t border-[#EDF1EE] pt-3 text-sm font-semibold text-[#176B45] hover:underline"
-                    >
-                      Detail & Kelola Dusun <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </div>
-                </article>
-              ))}
-              <div className="col-span-full">
-                <Pagination
-                  page={page}
-                  pageCount={pageCount}
-                  totalItems={filteredHamlets.length}
-                  onPageChange={setPage}
-                />
-              </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge variant={hamlet.isPublished ? "success" : "secondary"}>
+                            {hamlet.isPublished ? "Publik" : "Draft"}
+                          </Badge>
+                          {hamlet.isDemoData && <Badge variant="warning">Simulasi</Badge>}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-2">
+                          <Button asChild size="sm">
+                            <Link href={`${basePath}/dusun/${hamlet.id}`}>
+                              <Eye className="h-3.5 w-3.5" /> Detail & Kelola
+                            </Link>
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => void handleDelete(hamlet)}
+                            aria-label={`Hapus ${hamlet.name}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Pagination
+                page={page}
+                pageCount={pageCount}
+                totalItems={filteredHamlets.length}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </>
