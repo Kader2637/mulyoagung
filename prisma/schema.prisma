@@ -104,6 +104,69 @@ model VillageStatistic {
   @@map("village_statistics")
 }
 
+model Hamlet {
+  id              String               @id @default(cuid())
+  name            String
+  slug            String               @unique
+  description     String               @db.Text
+  coverImageUrl   String?
+  headName        String?
+  address         String?
+  location        String?
+  areaHectares    Float?
+  population      Int                  @default(0)
+  householdCount  Int                  @default(0)
+  latitude        Float?
+  longitude       Float?
+  isPublished     Boolean              @default(false)
+  isDemoData      Boolean              @default(false)
+  statistics      HamletStatistic[]
+  gallery         HamletGalleryItem[]
+  news            News[]
+  potentials      VillagePotential[]
+  agendas         VillageAgenda[]
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([isPublished, name])
+  @@map("hamlets")
+}
+
+model HamletStatistic {
+  id           String   @id @default(cuid())
+  hamletId     String
+  hamlet       Hamlet   @relation(fields: [hamletId], references: [id], onDelete: Cascade)
+  key          String
+  label        String
+  value        Int      @default(0)
+  unit         String?
+  displayOrder Int      @default(0)
+  isDemoData   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([hamletId, key])
+  @@index([hamletId, displayOrder])
+  @@map("hamlet_statistics")
+}
+
+model HamletGalleryItem {
+  id          String   @id @default(cuid())
+  hamletId    String
+  hamlet      Hamlet   @relation(fields: [hamletId], references: [id], onDelete: Cascade)
+  title       String
+  caption     String?  @db.Text
+  imageUrl    String
+  isPublished Boolean  @default(false)
+  isDemoData  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([hamletId, title])
+  @@index([hamletId, isPublished, createdAt])
+  @@map("hamlet_gallery")
+}
+
 model News {
   id          String   @id @default(cuid())
   title       String
@@ -116,11 +179,14 @@ model News {
   publishedAt DateTime @default(now())
   authorId    String?
   author      User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  hamletId    String?
+  hamlet      Hamlet?  @relation(fields: [hamletId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([category])
   @@index([publishedAt])
+  @@index([hamletId, publishedAt])
   @@map("news")
 }
 
@@ -207,10 +273,13 @@ model VillagePotential {
   location    String?
   imageUrl    String?
   isPublished Boolean  @default(true)
+  hamletId    String?
+  hamlet      Hamlet?  @relation(fields: [hamletId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([category])
+  @@index([hamletId])
   @@map("village_potentials")
 }
 
@@ -393,10 +462,13 @@ model VillageAgenda {
   startTime   String
   endTime     String?
   isPublished Boolean  @default(true)
+  hamletId    String?
+  hamlet      Hamlet?  @relation(fields: [hamletId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([eventDate])
+  @@index([hamletId, eventDate])
   @@map("village_agendas")
 }
 

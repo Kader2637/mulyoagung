@@ -76,7 +76,6 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
       toast.success(`Selamat datang, ${data.user.name}`);
       const destinations: Record<string, string> = {
         SUPERADMIN: "/superadmin",
-        ADMIN_DESA: "/superadmin",
         PETUGAS_DESA: "/petugas",
         MASYARAKAT: "/masyarakat",
         UMKM: "/umkm-panel",

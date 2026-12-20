@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/pengaduan/page";
+export { default } from "@/components/admin/pages/complaints-page";

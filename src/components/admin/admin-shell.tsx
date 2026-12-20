@@ -37,38 +37,39 @@ const ADMIN_GROUPS = [
   {
     group: "Utama",
     items: [
-      { label: "Dashboard", href: "/admin", icon: LayoutDashboard, feature: "dashboard" },
+      { label: "Dashboard", href: "", icon: LayoutDashboard, feature: "dashboard" },
     ],
   },
   {
     group: "Konten & Publikasi",
     items: [
-      { label: "Hero Slideshow", href: "/admin/hero", icon: Film, feature: "hero" },
-      { label: "Berita", href: "/admin/berita", icon: Newspaper, feature: "news" },
-      { label: "Pengumuman", href: "/admin/pengumuman", icon: Megaphone, feature: "announcements" },
-      { label: "Agenda Desa", href: "/admin/agenda", icon: CalendarDays, feature: "agendas" },
-      { label: "Galeri Desa", href: "/admin/galeri", icon: ImageIcon, feature: "gallery" },
-      { label: "Potensi Desa", href: "/admin/potensi", icon: Compass, feature: "potentials" },
-      { label: "Data UMKM", href: "/admin/umkm", icon: Store, feature: "umkm" },
-      { label: "Sejarah Desa", href: "/admin/sejarah", icon: Landmark, feature: "history" },
-      { label: "Struktur Perangkat", href: "/admin/perangkat", icon: Landmark, superadminOnly: true },
+      { label: "Hero Slideshow", href: "hero", icon: Film, feature: "hero" },
+      { label: "Berita", href: "berita", icon: Newspaper, feature: "news" },
+      { label: "Pengumuman", href: "pengumuman", icon: Megaphone, feature: "announcements" },
+      { label: "Agenda Desa", href: "agenda", icon: CalendarDays, feature: "agendas" },
+      { label: "Galeri Desa", href: "galeri", icon: ImageIcon, feature: "gallery" },
+      { label: "Potensi Desa", href: "potensi", icon: Compass, feature: "potentials" },
+      { label: "Data UMKM", href: "umkm", icon: Store, feature: "umkm" },
+      { label: "Manajemen Dusun", href: "dusun", icon: MapPin, feature: "hamlets" },
+      { label: "Sejarah Desa", href: "sejarah", icon: Landmark, feature: "history" },
+      { label: "Struktur Perangkat", href: "perangkat", icon: Landmark, superadminOnly: true },
     ],
   },
   {
     group: "Layanan & Wilayah",
     items: [
-      { label: "Pengaduan", href: "/admin/pengaduan", icon: MessageSquareWarning, feature: "complaints" },
-      { label: "Layanan Admin", href: "/admin/layanan", icon: FileText, feature: "services" },
-      { label: "Peta Lokasi", href: "/admin/peta", icon: MapPin, feature: "map" },
+      { label: "Pengaduan", href: "pengaduan", icon: MessageSquareWarning, feature: "complaints" },
+      { label: "Layanan Admin", href: "layanan", icon: FileText, feature: "services" },
+      { label: "Peta Lokasi", href: "peta", icon: MapPin, feature: "map" },
     ],
   },
   {
     group: "Sistem",
     items: [
-      { label: "Statistik", href: "/admin/statistik", icon: BarChart3, feature: "statistics" },
-      { label: "Persetujuan Akun", href: "/admin/pendaftaran", icon: ClipboardCheck, superadminOnly: true },
-      { label: "Pengaturan", href: "/admin/pengaturan", icon: Settings, feature: "settings" },
-      { label: "Akses Fitur", href: "/admin/akses-fitur", icon: Shield, superadminOnly: true },
+      { label: "Statistik", href: "statistik", icon: BarChart3, feature: "statistics" },
+      { label: "Persetujuan Akun", href: "pendaftaran", icon: ClipboardCheck, superadminOnly: true },
+      { label: "Pengaturan", href: "pengaturan", icon: Settings, feature: "settings" },
+      { label: "Akses Fitur", href: "akses-fitur", icon: Shield, superadminOnly: true },
     ],
   },
 ];
@@ -76,12 +77,12 @@ const ADMIN_GROUPS = [
 export function AdminShell({
   session,
   children,
-  basePath = "/admin",
+  basePath = "/superadmin",
   villageName,
 }: {
   session: SessionPayload;
   children: React.ReactNode;
-  basePath?: "/admin" | "/superadmin" | "/petugas";
+  basePath?: "/superadmin" | "/petugas";
   villageName?: string;
 }) {
   const pathname = usePathname();
@@ -114,7 +115,7 @@ export function AdminShell({
     ...group,
     items: group.items.map((item) => ({
       ...item,
-      href: item.href.replace(/^\/admin/, basePath),
+      href: item.href ? `${basePath}/${item.href}` : basePath,
     })),
   }));
   const visibleGroups = portalGroups.map((group) => ({
@@ -170,8 +171,8 @@ export function AdminShell({
             </p>
             {section.items.map((item) => {
               const isActive =
-                item.href === "/admin"
-                  ? pathname === "/admin"
+                item.href === basePath
+                  ? pathname === basePath
                   : pathname.startsWith(item.href);
               const Icon = item.icon;
               return (

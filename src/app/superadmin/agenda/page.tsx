@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/agenda/page";
+export { default } from "@/components/admin/pages/agenda-page";

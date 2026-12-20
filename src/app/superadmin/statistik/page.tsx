@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/statistik/page";
+export { default } from "@/components/admin/pages/statistics-page";

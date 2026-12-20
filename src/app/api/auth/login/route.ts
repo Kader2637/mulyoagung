@@ -76,6 +76,12 @@ export async function POST(request: Request) {
         { status: 401 }
       );
     }
+    if (user.role.code === "ADMIN_DESA") {
+      return NextResponse.json(
+        { error: "Role Admin Desa sudah dinonaktifkan. Hubungi Super Admin." },
+        { status: 403 }
+      );
+    }
 
     const token = await signSessionToken({
       userId: user.id,

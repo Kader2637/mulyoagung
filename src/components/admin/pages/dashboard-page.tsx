@@ -18,7 +18,11 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({
+  basePath,
+}: {
+  basePath: "/superadmin" | "/petugas";
+}) {
   const session = await requireFeatureSession("dashboard");
   if (!session) {
     return (
@@ -75,7 +79,7 @@ export default async function AdminDashboardPage() {
           </p>
         </div>
         <Button asChild size="sm">
-          <Link href="/admin/pengaduan">
+          <Link href={`${basePath}/pengaduan`}>
             Kelola Pengaduan
             <ArrowRight className="h-4 w-4" />
           </Link>
@@ -199,7 +203,7 @@ export default async function AdminDashboardPage() {
               Laporan Pengaduan Terbaru
             </h2>
             <Link
-              href="/admin/pengaduan"
+              href={`${basePath}/pengaduan`}
               className="text-xs font-semibold text-[#176B45] hover:underline"
             >
               Lihat Semua
@@ -254,7 +258,7 @@ export default async function AdminDashboardPage() {
               </h2>
             </div>
             <Link
-              href="/admin/layanan"
+              href={`${basePath}/layanan`}
               className="text-xs font-semibold text-[#176B45] hover:underline"
             >
               Kelola

@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/hero/page";
+export { default } from "@/components/admin/pages/hero-page";

@@ -5,10 +5,16 @@ import { defaultFeatureAccess } from "@/lib/admin-features";
 
 export type UserRoleCode =
   | "SUPERADMIN"
-  | "ADMIN_DESA"
   | "PETUGAS_DESA"
   | "MASYARAKAT"
   | "UMKM";
+
+const USER_ROLE_CODES: UserRoleCode[] = [
+  "SUPERADMIN",
+  "PETUGAS_DESA",
+  "MASYARAKAT",
+  "UMKM",
+];
 
 export interface SessionPayload {
   userId: string;
@@ -36,7 +42,11 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
 export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
   try {
     const { payload } = await jwtVerify(token, getJwtSecret());
-    if (!payload.userId || !payload.role) return null;
+    if (
+      !payload.userId ||
+      typeof payload.role !== "string" ||
+      !USER_ROLE_CODES.includes(payload.role as UserRoleCode)
+    ) return null;
     return {
       userId: String(payload.userId),
       email: String(payload.email),

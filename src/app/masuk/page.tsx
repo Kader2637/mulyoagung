@@ -22,7 +22,7 @@ export default async function MasukPage({
   if (session) {
     redirect(
       redirectTo ||
-        (session.role === "SUPERADMIN" || session.role === "ADMIN_DESA"
+        (session.role === "SUPERADMIN"
           ? "/superadmin"
           : session.role === "PETUGAS_DESA"
             ? "/petugas"

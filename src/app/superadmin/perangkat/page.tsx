@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/perangkat/page";
+export { default } from "@/components/admin/pages/officials-page";

@@ -9,6 +9,7 @@ interface PublicChromeProps {
   children: ReactNode;
   portalHref: string | null;
   historyCategories: { name: string; slug: string }[];
+  hamlets: { name: string; slug: string; isDemoData: boolean }[];
   villageName?: string;
   address?: string;
   email?: string;
@@ -19,6 +20,7 @@ export function PublicChrome({
   children,
   portalHref,
   historyCategories,
+  hamlets,
   villageName,
   address,
   email,
@@ -26,7 +28,6 @@ export function PublicChrome({
 }: PublicChromeProps) {
   const pathname = usePathname();
   const isIsolated =
-    pathname.startsWith("/admin") ||
     pathname.startsWith("/superadmin") ||
     pathname.startsWith("/petugas") ||
     pathname.startsWith("/masyarakat") ||
@@ -42,6 +43,7 @@ export function PublicChrome({
         portalHref={portalHref}
         villageName={villageName}
         historyCategories={historyCategories}
+        hamlets={hamlets}
       />
       <div className="flex-1 flex flex-col">{children}</div>
       <Footer

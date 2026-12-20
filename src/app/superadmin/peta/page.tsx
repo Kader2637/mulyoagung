@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/peta/page";
+export { default } from "@/components/admin/pages/map-page";

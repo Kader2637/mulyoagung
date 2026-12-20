@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/umkm/page";
+export { default } from "@/components/admin/pages/umkm-page";

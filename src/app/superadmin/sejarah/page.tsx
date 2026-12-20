@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/sejarah/page";
+export { default } from "@/components/admin/pages/history-page";

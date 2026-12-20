@@ -53,6 +53,7 @@ export default async function RootLayout({
     phone: string;
   } | null = null;
   let historyCategories: { name: string; slug: string }[] = [];
+  let hamlets: { name: string; slug: string; isDemoData: boolean }[] = [];
 
   try {
     const [session, prof, categories] = await Promise.all([
@@ -68,7 +69,7 @@ export default async function RootLayout({
     ]);
     if (session) {
       portalHref =
-        session.role === "SUPERADMIN" || session.role === "ADMIN_DESA"
+        session.role === "SUPERADMIN"
           ? "/superadmin"
           : session.role === "PETUGAS_DESA"
             ? "/petugas"
@@ -78,6 +79,15 @@ export default async function RootLayout({
     }
     profile = prof;
     historyCategories = categories;
+    try {
+      hamlets = await prisma.hamlet.findMany({
+        where: { isPublished: true },
+        select: { name: true, slug: true, isDemoData: true },
+        orderBy: { name: "asc" },
+      });
+    } catch (error) {
+      console.error("Gagal memuat daftar dusun untuk navigasi publik:", error);
+    }
   } catch {
     // Fallback if DB is unavailable during static build
   }
@@ -93,6 +103,7 @@ export default async function RootLayout({
           <PublicChrome
             portalHref={portalHref}
             historyCategories={historyCategories}
+            hamlets={hamlets}
             villageName={profile?.villageName}
             address={profile?.address}
             email={profile?.email}

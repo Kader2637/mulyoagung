@@ -149,6 +149,62 @@ export const potentialSchema = z.object({
   isPublished: z.boolean().default(true),
 });
 
+export const hamletSchema = z.object({
+  name: z.string().trim().min(2, "Nama dusun minimal 2 karakter").max(120),
+  description: z.string().trim().min(10, "Deskripsi minimal 10 karakter").max(10000),
+  coverImageUrl: contentUrlSchema,
+  headName: z.string().trim().max(120).optional().nullable(),
+  address: z.string().trim().max(255).optional().nullable(),
+  location: z.string().trim().max(255).optional().nullable(),
+  areaHectares: z.number().min(0).optional().nullable(),
+  population: z.number().int().min(0).default(0),
+  householdCount: z.number().int().min(0).default(0),
+  latitude: z.number().min(-90).max(90).optional().nullable(),
+  longitude: z.number().min(-180).max(180).optional().nullable(),
+  isPublished: z.boolean().default(false),
+  isDemoData: z.boolean().optional(),
+});
+
+export const hamletStatisticSchema = z.object({
+  key: z.string().trim().min(1).max(80).regex(/^[a-z0-9_-]+$/).optional(),
+  label: z.string().trim().min(2).max(120),
+  value: z.number().int().min(0),
+  unit: z.string().trim().max(40).optional().nullable(),
+  displayOrder: z.number().int().min(0).default(0),
+});
+
+export const hamletGallerySchema = z.object({
+  title: z.string().trim().min(2).max(150),
+  caption: z.string().trim().max(2000).optional().nullable(),
+  imageUrl: z
+    .string()
+    .trim()
+    .min(1, "Foto wajib diisi")
+    .refine(
+      (value) =>
+        /^https?:\/\/\S+$/i.test(value) || /^\/(?!\/)\S*$/.test(value),
+      "URL harus berupa tautan HTTP(S) atau path lokal"
+    ),
+  isPublished: z.boolean().default(false),
+});
+
+export const hamletAgendaSchema = z.object({
+  title: z.string().trim().min(3).max(180),
+  category: z.string().trim().min(2).max(80),
+  description: z.string().trim().min(5).max(10000),
+  location: z.string().trim().min(2).max(255),
+  eventDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal tidak valid")
+    .refine((value) => {
+      const date = new Date(`${value}T00:00:00.000Z`);
+      return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }, "Tanggal tidak valid"),
+  startTime: z.string().min(2).max(40),
+  endTime: z.string().max(40).optional().nullable(),
+  isPublished: z.boolean().default(false),
+});
+
 export const LOCATION_CATEGORY_CODES = [
   "KANTOR_DESA",
   "BALAI_DESA",

@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/pendaftaran/page";
+export { default } from "@/components/admin/pages/registrations-page";

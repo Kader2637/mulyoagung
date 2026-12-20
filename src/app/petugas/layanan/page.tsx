@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/layanan/page";
+export { default } from "@/components/admin/pages/services-page";

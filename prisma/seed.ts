@@ -19,19 +19,6 @@ async function main() {
     },
   });
 
-  await prisma.role.upsert({
-    where: { code: "ADMIN_DESA" },
-    update: {
-      name: "Admin Desa (Legacy - Dinonaktifkan)",
-      description: "Role lama yang dinonaktifkan; pengelolaan penuh dilakukan Super Admin.",
-    },
-    create: {
-      code: "ADMIN_DESA",
-      name: "Admin Desa (Legacy - Dinonaktifkan)",
-      description: "Role lama yang dinonaktifkan; pengelolaan penuh dilakukan Super Admin.",
-    },
-  });
-
   const petugasRole = await prisma.role.upsert({
     where: { code: "PETUGAS_DESA" },
     update: {},
@@ -1335,6 +1322,166 @@ Status contoh: simulasi dan belum diverifikasi. Sebelum publikasi resmi, cocokka
         },
       });
     }
+  }
+
+  const demoHamletDescription =
+    "Profil contoh untuk demonstrasi modul dusun. Seluruh nama, angka, lokasi, dan konten di halaman ini adalah data fiktif, bukan informasi faktual Desa Mulyo Agung. Ganti dengan data resmi yang telah diverifikasi.";
+  const demoHamlet = await prisma.hamlet.upsert({
+    where: { slug: "dusun-contoh-data-demo" },
+    update: {
+      description: demoHamletDescription,
+      coverImageUrl: "/images/hero-profil.jpg",
+      headName: "Nama Kepala Dusun (Contoh)",
+      address: "Alamat ilustrasi; ganti dengan alamat resmi yang telah diverifikasi.",
+      location: "Wilayah Contoh (data demo; bukan batas wilayah faktual)",
+      areaHectares: 125.5,
+      population: 1280,
+      householdCount: 360,
+      latitude: null,
+      longitude: null,
+      isPublished: true,
+      isDemoData: true,
+    },
+    create: {
+      name: "Dusun Contoh (Data Demo)",
+      slug: "dusun-contoh-data-demo",
+      description: demoHamletDescription,
+      coverImageUrl: "/images/hero-profil.jpg",
+      headName: "Nama Kepala Dusun (Contoh)",
+      address: "Alamat ilustrasi; ganti dengan alamat resmi yang telah diverifikasi.",
+      location: "Wilayah Contoh (data demo; bukan batas wilayah faktual)",
+      areaHectares: 125.5,
+      population: 1280,
+      householdCount: 360,
+      isPublished: true,
+      isDemoData: true,
+    },
+  });
+
+  const demoHamletStatistics = [
+    { key: "male_population", label: "Penduduk laki-laki (contoh)", value: 650, unit: "jiwa", displayOrder: 1 },
+    { key: "female_population", label: "Penduduk perempuan (contoh)", value: 630, unit: "jiwa", displayOrder: 2 },
+    { key: "children", label: "Penduduk usia anak (contoh)", value: 300, unit: "jiwa", displayOrder: 3 },
+    { key: "households", label: "Kepala keluarga (contoh)", value: 360, unit: "KK", displayOrder: 4 },
+  ];
+  for (const statistic of demoHamletStatistics) {
+    await prisma.hamletStatistic.upsert({
+      where: {
+        hamletId_key: { hamletId: demoHamlet.id, key: statistic.key },
+      },
+      update: { ...statistic, isDemoData: true },
+      create: { ...statistic, hamletId: demoHamlet.id, isDemoData: true },
+    });
+  }
+
+  const demoHamletGallery = [
+    {
+      title: "Contoh suasana dusun (Data Demo)",
+      caption: "Gambar ilustrasi untuk demo, bukan dokumentasi Dusun Mulyo Agung.",
+      imageUrl: "/images/hero-village.jpg",
+    },
+    {
+      title: "Contoh kegiatan warga (Data Demo)",
+      caption: "Gambar ilustrasi untuk demo, bukan dokumentasi kegiatan faktual.",
+      imageUrl: "/images/hero-berita.jpg",
+    },
+    {
+      title: "Contoh potensi lokal (Data Demo)",
+      caption: "Gambar ilustrasi untuk demo, bukan bukti potensi faktual dusun.",
+      imageUrl: "/images/hero-potensi.jpg",
+    },
+  ];
+  for (const photo of demoHamletGallery) {
+    await prisma.hamletGalleryItem.upsert({
+      where: {
+        hamletId_title: { hamletId: demoHamlet.id, title: photo.title },
+      },
+      update: { ...photo, isPublished: false, isDemoData: true },
+      create: {
+        ...photo,
+        hamletId: demoHamlet.id,
+        isPublished: false,
+        isDemoData: true,
+      },
+    });
+  }
+
+  await prisma.news.upsert({
+    where: { slug: "contoh-berita-dusun-data-demo" },
+    update: {
+      title: "Contoh: Kegiatan Gotong Royong Dusun (Data Demo)",
+      category: "Data Demo",
+      excerpt: "Contoh berita untuk pratinjau modul dusun; bukan laporan kegiatan faktual.",
+      content: "Ini adalah berita ilustrasi untuk pengujian. Ganti dengan laporan kegiatan yang benar-benar dilaksanakan dan telah diverifikasi sebelum ditayangkan sebagai informasi resmi.",
+      imageUrl: "/images/hero-berita.jpg",
+      isPublished: false,
+      hamletId: demoHamlet.id,
+    },
+    create: {
+      title: "Contoh: Kegiatan Gotong Royong Dusun (Data Demo)",
+      slug: "contoh-berita-dusun-data-demo",
+      category: "Data Demo",
+      excerpt: "Contoh berita untuk pratinjau modul dusun; bukan laporan kegiatan faktual.",
+      content: "Ini adalah berita ilustrasi untuk pengujian. Ganti dengan laporan kegiatan yang benar-benar dilaksanakan dan telah diverifikasi sebelum ditayangkan sebagai informasi resmi.",
+      imageUrl: "/images/hero-berita.jpg",
+      isPublished: false,
+      hamletId: demoHamlet.id,
+    },
+  });
+
+  await prisma.villagePotential.upsert({
+    where: { slug: "contoh-potensi-dusun-data-demo" },
+    update: {
+      title: "Contoh: Kebun Produktif Warga (Data Demo)",
+      category: "Data Demo",
+      summary: "Ilustrasi potensi lokal untuk pratinjau; bukan hasil pendataan faktual.",
+      description: "Contoh ini hanya menunjukkan bentuk informasi potensi dusun. Ganti dengan potensi, lokasi, dan dokumentasi yang sudah dikonfirmasi oleh pihak desa.",
+      location: "Lokasi Contoh (bukan lokasi faktual)",
+      imageUrl: "/images/hero-potensi.jpg",
+      isPublished: false,
+      hamletId: demoHamlet.id,
+    },
+    create: {
+      title: "Contoh: Kebun Produktif Warga (Data Demo)",
+      slug: "contoh-potensi-dusun-data-demo",
+      category: "Data Demo",
+      summary: "Ilustrasi potensi lokal untuk pratinjau; bukan hasil pendataan faktual.",
+      description: "Contoh ini hanya menunjukkan bentuk informasi potensi dusun. Ganti dengan potensi, lokasi, dan dokumentasi yang sudah dikonfirmasi oleh pihak desa.",
+      location: "Lokasi Contoh (bukan lokasi faktual)",
+      imageUrl: "/images/hero-potensi.jpg",
+      isPublished: false,
+      hamletId: demoHamlet.id,
+    },
+  });
+
+  const demoAgendaTitle = "Contoh: Kerja Bakti Lingkungan (Data Demo)";
+  const existingDemoAgenda = await prisma.villageAgenda.findFirst({
+    where: {
+      title: { in: [demoAgendaTitle, "Contoh Kegiatan Dusun (Data Demo)"] },
+      hamletId: demoHamlet.id,
+    },
+    select: { id: true },
+  });
+  const demoAgendaData = {
+    title: demoAgendaTitle,
+    category: "Data Demo",
+    description: "Contoh agenda untuk pratinjau modul. Ini bukan kegiatan faktual dan tidak boleh dianggap sebagai jadwal resmi.",
+    location: "Lokasi Contoh (bukan lokasi faktual)",
+    eventDate: new Date("2099-01-01T00:00:00.000Z"),
+    startTime: "08.00",
+    endTime: "11.00",
+    isPublished: false,
+    hamletId: demoHamlet.id,
+  };
+  if (existingDemoAgenda) {
+    await prisma.villageAgenda.update({
+      where: { id: existingDemoAgenda.id },
+      data: demoAgendaData,
+    });
+  } else {
+    await prisma.villageAgenda.create({
+      data: demoAgendaData,
+    });
   }
 
   console.log("Seeding completed successfully!");

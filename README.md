@@ -44,7 +44,7 @@ Demo role setelah menjalankan seed:
 - Masyarakat: `warga@mulyoagung.local` / `WargaDesa2026!`
 - UMKM: `umkm@mulyoagung.local` / `Umkm2026!`
 
-Ganti kata sandi demo sebelum aplikasi digunakan secara publik. Admin Desa lama dinonaktifkan dan pengelolaan penuh dilakukan oleh Super Admin. Super Admin mengatur akses setiap fitur per role lewat **Akses Fitur**, slideshow lewat **Hero Slideshow**, kategori dan cerita beserta deskripsi/bukti lewat **Sejarah Desa**, serta kepala desa dan struktur perangkat per periode lewat **Struktur Perangkat**. Nama desa di logo, metadata, dan halaman publik mengikuti **Pengaturan Profil Desa**.
+Ganti kata sandi demo sebelum aplikasi digunakan secara publik. Pengelolaan konten administratif dilakukan oleh Super Admin; Petugas memiliki akses operasional yang dibatasi. Super Admin mengatur akses setiap fitur per role lewat **Akses Fitur**, slideshow lewat **Hero Slideshow**, kategori dan cerita beserta deskripsi/bukti lewat **Sejarah Desa**, serta kepala desa dan struktur perangkat per periode lewat **Struktur Perangkat**. Nama desa di logo, metadata, dan halaman publik mengikuti **Pengaturan Profil Desa**.
 
 Contoh permohonan yang menunggu verifikasi tersedia setelah menjalankan seed:
 
@@ -54,6 +54,12 @@ Contoh permohonan yang menunggu verifikasi tersedia setelah menjalankan seed:
 Akun contoh ini memakai NIK sintetis dan tidak bisa masuk sebelum disetujui dari **Persetujuan Pendaftaran**. Seed akan mengembalikan kedua akun contoh ke status menunggu agar alur approval dapat diuji kembali.
 
 Seed berisi dua periode kepemimpinan dan susunan perangkat **simulasi** agar alur dapat diuji. Data tersebut bukan catatan pejabat sebenarnya dan tidak memiliki bukti resmi. Ganti dengan data dari arsip/SK yang sudah diverifikasi; setiap periode, profil jabatan, foto, dan sumber bukti dapat ditambah atau diedit dari panel Super Admin. Petugas, Masyarakat, dan UMKM memiliki panel sendiri; data pengaduan/pengajuan masyarakat dan profil usaha dibatasi ke akun pemilik.
+
+## Manajemen Dusun
+
+Setelah migration dan seed dijalankan, Super Admin dapat mengelola dusun melalui **Manajemen Dusun**. Setiap dusun memiliki halaman publik di `/dusun/[slug]` dan pengelolaan profil, statistik, galeri, berita, potensi, serta kegiatan pada halaman detail Super Admin. Dusun contoh seed tampil di publik dengan label **Data Demo** dan peringatan bahwa isinya bukan fakta; statistik contoh dan media demo tidak disajikan sebagai data faktual. Ganti dengan informasi terverifikasi sebelum digunakan sebagai profil resmi.
+
+Migration dusun menambah tabel dusun, statistik, dan galeri; relasi berita, potensi, dan agenda ke dusun bersifat opsional agar konten desa yang sudah ada tetap kompatibel. Penghapusan dusun menghapus statistik/galeri terkait, tetapi mempertahankan berita, potensi, dan agenda dengan melepas relasi dusunnya.
 
 ## Learn More
 

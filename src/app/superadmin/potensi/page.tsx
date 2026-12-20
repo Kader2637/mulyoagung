@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/potensi/page";
+export { default } from "@/components/admin/pages/potentials-page";

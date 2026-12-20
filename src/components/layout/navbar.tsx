@@ -27,9 +27,11 @@ const navItems: {
   href: string;
   isHistory?: boolean;
   isInformation?: boolean;
+  isHamlets?: boolean;
 }[] = [
   { label: "Profil Desa", href: "/profil-desa" },
   { label: "Sejarah", href: "/sejarah", isHistory: true },
+  { label: "Dusun", href: "/dusun", isHamlets: true },
   { label: "Informasi", href: "#informasi", isInformation: true },
   { label: "Layanan", href: "/layanan" },
   { label: "UMKM", href: "/umkm" },
@@ -116,19 +118,22 @@ interface NavbarProps {
   portalHref: string | null;
   villageName?: string;
   historyCategories: { name: string; slug: string }[];
+  hamlets: { name: string; slug: string; isDemoData: boolean }[];
 }
 
 export function Navbar({
   portalHref,
   villageName,
   historyCategories,
+  hamlets,
 }: NavbarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<
-    "history" | "information" | null
+    "history" | "information" | "hamlets" | null
   >(null);
+  const [hamletQuery, setHamletQuery] = useState("");
   const dropdownCloseTimer = useRef<number | null>(null);
 
   useEffect(() => {
@@ -146,7 +151,7 @@ export function Navbar({
     };
   }, []);
 
-  const showDropdown = (dropdown: "history" | "information") => {
+  const showDropdown = (dropdown: "history" | "information" | "hamlets") => {
     if (dropdownCloseTimer.current !== null) {
       window.clearTimeout(dropdownCloseTimer.current);
       dropdownCloseTimer.current = null;
@@ -171,6 +176,9 @@ export function Navbar({
   };
 
   const isHome = pathname === "/";
+  const filteredHamlets = hamlets.filter((hamlet) =>
+    hamlet.name.toLocaleLowerCase("id").includes(hamletQuery.toLocaleLowerCase("id"))
+  );
   const transparentMode = isHome && !scrolled;
   const isActiveHref = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -308,6 +316,82 @@ export function Navbar({
                           <ArrowUpRight className="h-3.5 w-3.5 text-transparent transition-colors group-hover:text-[#176B45]" />
                         </Link>
                       ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+            if (item.isHamlets) {
+              return (
+                <div
+                  key={item.href}
+                  className="group relative"
+                  onMouseEnter={() => showDropdown("hamlets")}
+                  onMouseLeave={scheduleDropdownClose}
+                  onFocusCapture={() => showDropdown("hamlets")}
+                  onBlurCapture={scheduleDropdownClose}
+                >
+                  <Link
+                    href={item.href}
+                    onClick={closeDropdown}
+                    aria-haspopup="true"
+                    aria-expanded={openDropdown === "hamlets"}
+                    className={dropdownSummaryClass(isActive)}
+                  >
+                    {item.label}
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 transition-transform",
+                        openDropdown === "hamlets" && "rotate-180"
+                      )}
+                    />
+                  </Link>
+                  <div
+                    className={cn(
+                      "absolute left-0 top-full z-50 w-72 rounded-2xl border border-[#E6ECE7] bg-white p-2.5 text-[#1B2921] shadow-[0_20px_50px_-12px_rgba(11,30,20,0.22)] transition-opacity duration-150",
+                      openDropdown === "hamlets"
+                        ? "visible pointer-events-auto opacity-100"
+                        : "invisible pointer-events-none opacity-0"
+                    )}
+                  >
+                    <label className="block px-2 pt-2">
+                      <span className="sr-only">Cari dusun</span>
+                      <input
+                        type="search"
+                        value={hamletQuery}
+                        onChange={(event) => setHamletQuery(event.target.value)}
+                        placeholder="Cari nama dusun..."
+                        className="h-10 w-full rounded-lg border border-[#E6ECE7] px-3 text-sm outline-none focus:border-[#176B45]"
+                      />
+                    </label>
+                    <div className="mt-2 max-h-64 overflow-y-auto">
+                      <Link
+                        href="/dusun"
+                        onClick={closeDropdown}
+                        className="block rounded-lg px-3 py-2 text-sm font-semibold text-[#176B45] hover:bg-[#EAF5EF]"
+                      >
+                        Semua Dusun
+                      </Link>
+                      {filteredHamlets.map((hamlet) => (
+                        <Link
+                          key={hamlet.slug}
+                          href={`/dusun/${hamlet.slug}`}
+                          onClick={closeDropdown}
+                          className="block rounded-lg px-3 py-2 text-sm text-[#58665D] hover:bg-[#F3F7F4] hover:text-[#176B45]"
+                        >
+                          {hamlet.name}
+                          {hamlet.isDemoData && (
+                            <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                              Demo
+                            </span>
+                          )}
+                        </Link>
+                      ))}
+                      {filteredHamlets.length === 0 && (
+                        <p className="px-3 py-3 text-xs text-[#7B887F]">
+                          Tidak ada dusun yang cocok.
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -490,6 +574,60 @@ export function Navbar({
                             {category.name}
                           </Link>
                         ))}
+                      </div>
+                    </details>
+                  );
+                }
+                if (item.isHamlets) {
+                  return (
+                    <details key={item.href} className="group rounded-xl">
+                      <summary
+                        className={cn(
+                          "flex cursor-pointer list-none items-center justify-between rounded-full px-4 py-2.5 text-sm transition-colors [&::-webkit-details-marker]:hidden",
+                          isActive
+                            ? "font-semibold text-[#176B45] bg-[#EAF5EF]/70"
+                            : "font-medium text-[#1B2921]/80 hover:bg-[#EAF5EF]/70 hover:text-[#176B45]"
+                        )}
+                      >
+                        <span>Dusun</span>
+                        <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+                      </summary>
+                      <div className="ml-4 mt-1 border-l border-[#E6ECE7] pl-3">
+                        <input
+                          type="search"
+                          value={hamletQuery}
+                          onChange={(event) => setHamletQuery(event.target.value)}
+                          placeholder="Cari nama dusun..."
+                          aria-label="Cari nama dusun"
+                          className="my-2 h-10 w-full rounded-lg border border-[#E6ECE7] px-3 text-sm outline-none focus:border-[#176B45]"
+                        />
+                        <Link
+                          href="/dusun"
+                          onClick={() => setMobileOpen(false)}
+                          className="block rounded-lg px-3 py-2 text-sm font-semibold text-[#176B45] hover:bg-[#EAF5EF]"
+                        >
+                          Semua Dusun
+                        </Link>
+                        {filteredHamlets.map((hamlet) => (
+                          <Link
+                            key={hamlet.slug}
+                            href={`/dusun/${hamlet.slug}`}
+                            onClick={() => setMobileOpen(false)}
+                            className="block rounded-lg px-3 py-2 text-sm text-[#1B2921]/75 hover:bg-[#EAF5EF] hover:text-[#176B45]"
+                          >
+                            {hamlet.name}
+                            {hamlet.isDemoData && (
+                              <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                Demo
+                              </span>
+                            )}
+                          </Link>
+                        ))}
+                        {filteredHamlets.length === 0 && (
+                          <p className="px-3 py-2 text-xs text-[#7B887F]">
+                            Tidak ada dusun yang cocok.
+                          </p>
+                        )}
                       </div>
                     </details>
                   );

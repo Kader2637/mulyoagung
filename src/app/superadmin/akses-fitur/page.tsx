@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/akses-fitur/page";
+export { default } from "@/components/admin/pages/feature-access-page";

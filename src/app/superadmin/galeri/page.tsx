@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/galeri/page";
+export { default } from "@/components/admin/pages/gallery-page";
