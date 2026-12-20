@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -58,21 +59,36 @@ export default function AdminUmkmPage() {
     try {
       const res = await fetch("/api/admin/umkm");
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal memuat data UMKM");
       setUmkms(data.umkms || []);
       setCategories(data.categories || []);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal memuat data UMKM");
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
+    let active = true;
     fetch("/api/admin/umkm")
-      .then((r) => r.json())
-      .then((d) => {
-        setUmkms(d.umkms || []);
-        setCategories(d.categories || []);
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Gagal memuat data UMKM");
+        return data;
       })
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (!active) return;
+        setUmkms(data.umkms || []);
+        setCategories(data.categories || []);
+      })
+      .catch((error: unknown) => {
+        if (active) toast.error(error instanceof Error ? error.message : "Gagal memuat data UMKM");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
   }, []);
 
   function openCreate() {
@@ -161,10 +177,13 @@ export default function AdminUmkmPage() {
   async function handleDelete(id: string) {
     if (!confirm("Hapus UMKM ini?")) return;
     const res = await fetch(`/api/admin/umkm/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      toast.success("UMKM dihapus");
-      await loadData();
+    const data = await res.json();
+    if (!res.ok) {
+      toast.error(data.error || "Gagal menghapus UMKM");
+      return;
     }
+    toast.success("UMKM dihapus");
+    await loadData();
   }
 
   return (
@@ -342,57 +361,81 @@ export default function AdminUmkmPage() {
       ) : umkms.length === 0 ? (
         <EmptyState title="Belum ada UMKM terdaftar" description="Data usaha warga akan muncul setelah ditambahkan." />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {pageItems.map((row) => (
-            <div
-              key={row.id}
-              className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white space-y-3"
-            >
-              <SafeImage
-                src={row.imageUrl || "/images/umkm-kopi.jpg"}
-                alt={row.name}
-                className="h-44 w-full object-cover"
-              />
-              <div className="space-y-1.5 px-5">
-                <div className="flex items-center gap-2">
-                  <Badge>{row.category.name}</Badge>
-                  {row.isFeatured && <Badge variant="success">Unggulan</Badge>}
-                </div>
-                <h3 className="font-bold text-[#1B2921]">{row.name}</h3>
-                <p className="text-xs text-[#7B887F]">
-                  Pemilik: {row.ownerName} • {row.location}
-                </p>
-                <p className="text-xs text-[#7B887F] line-clamp-2">
-                  {row.description}
-                </p>
-              </div>
-              <div className="flex items-center justify-end gap-2 border-t border-[#E6ECE7] px-5 py-3">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => openEdit(row)}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  Edit
-                </Button>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={() => handleDelete(row.id)}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </div>
-          ))}
-          <div className="col-span-full">
-            <Pagination
-              page={page}
-              pageCount={pageCount}
-              totalItems={umkms.length}
-              onPageChange={setPage}
-            />
-          </div>
+        <div className="overflow-x-auto rounded-2xl border border-[#E6ECE7] bg-white">
+          <table className="w-full min-w-[900px] border-collapse text-sm">
+            <thead className="bg-[#F8FAF7] text-left text-xs uppercase tracking-wide text-[#68766D]">
+              <tr>
+                <th className="px-4 py-3 font-semibold">Nama UMKM</th>
+                <th className="px-4 py-3 font-semibold">Pemilik</th>
+                <th className="px-4 py-3 font-semibold">Kategori</th>
+                <th className="px-4 py-3 font-semibold">Lokasi</th>
+                <th className="px-4 py-3 font-semibold">Status</th>
+                <th className="px-4 py-3 text-right font-semibold">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E6ECE7]">
+              {pageItems.map((row) => (
+                <tr key={row.id} className="hover:bg-[#FCFDFC]">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <SafeImage
+                        src={row.imageUrl || "/images/umkm-kopi.jpg"}
+                        alt={row.name}
+                        className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                      />
+                      <span className="font-semibold text-[#1B2921]">{row.name}</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-[#46564C]">{row.ownerName}</td>
+                  <td className="px-4 py-3">
+                    <Badge variant="secondary">{row.category.name}</Badge>
+                  </td>
+                  <td className="px-4 py-3 text-[#68766D]">{row.location}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      <Badge variant={row.isActive ? "success" : "destructive"}>
+                        {row.isActive ? "Aktif" : "Nonaktif"}
+                      </Badge>
+                      {row.isFeatured && <Badge variant="success">Unggulan</Badge>}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-2">
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/superadmin/umkm/${row.id}`}>
+                          <Eye className="h-3.5 w-3.5" /> Detail
+                        </Link>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openEdit(row)}
+                        aria-label={`Edit ${row.name}`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => void handleDelete(row.id)}
+                        aria-label={`Hapus ${row.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            totalItems={umkms.length}
+            onPageChange={setPage}
+          />
         </div>
       )}
     </div>

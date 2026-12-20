@@ -3,6 +3,25 @@ import { prisma } from "@/lib/prisma";
 import { requireFeatureSession } from "@/lib/auth";
 import { umkmSchema } from "@/lib/validations";
 
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await requireFeatureSession("umkm");
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id } = await params;
+  const umkm = await prisma.umkm.findUnique({
+    where: { id },
+    include: {
+      category: true,
+      catalogItems: { orderBy: { createdAt: "desc" } },
+    },
+  });
+  if (!umkm) return NextResponse.json({ error: "Data UMKM tidak ditemukan" }, { status: 404 });
+  return NextResponse.json({ umkm });
+}
+
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
