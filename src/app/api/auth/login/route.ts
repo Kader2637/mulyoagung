@@ -89,6 +89,7 @@ export async function POST(request: Request) {
       name: user.name,
       role: user.role.code as UserRoleCode,
       roleName: user.role.name,
+      mustChangePassword: user.mustChangePassword,
     });
 
     await prisma.activityLog.create({
@@ -108,6 +109,7 @@ export async function POST(request: Request) {
         email: user.email,
         role: user.role.code,
         roleName: user.role.name,
+        mustChangePassword: user.mustChangePassword,
       },
     });
 

@@ -2,11 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination, usePagination } from "@/components/ui/pagination";
+import { SafeImage } from "@/components/ui/safe-image";
+import { FormModal } from "@/components/admin/form-modal";
 
 interface UmkmRow {
   id: string;
@@ -26,12 +30,14 @@ interface UmkmRow {
 
 export default function AdminUmkmPage() {
   const [umkms, setUmkms] = useState<UmkmRow[]>([]);
+  const { page, pageCount, pageItems, setPage } = usePagination(umkms);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>(
     []
   );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [formStep, setFormStep] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: "",
@@ -71,6 +77,7 @@ export default function AdminUmkmPage() {
 
   function openCreate() {
     setEditingId(null);
+    setFormStep(1);
     setForm({
       name: "",
       ownerName: "",
@@ -89,6 +96,7 @@ export default function AdminUmkmPage() {
 
   function openEdit(row: UmkmRow) {
     setEditingId(row.id);
+    setFormStep(1);
     setForm({
       name: row.name,
       ownerName: row.ownerName,
@@ -107,6 +115,26 @@ export default function AdminUmkmPage() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    if (formStep === 1) {
+      if (form.name.trim().length < 3 || form.ownerName.trim().length < 3 || !form.categoryId) {
+        toast.error("Isi nama usaha, nama pemilik, dan kategori terlebih dahulu.");
+        return;
+      }
+      setFormStep(2);
+      return;
+    }
+    if (formStep === 2) {
+      if (form.description.trim().length < 10) {
+        toast.error("Deskripsi usaha minimal 10 karakter.");
+        return;
+      }
+      setFormStep(3);
+      return;
+    }
+    if (form.location.trim().length < 3 || form.whatsapp.trim().length < 9) {
+      toast.error("Lokasi minimal 3 karakter dan WhatsApp minimal 9 digit.");
+      return;
+    }
     setSaving(true);
     try {
       const url = editingId
@@ -157,24 +185,15 @@ export default function AdminUmkmPage() {
       </div>
 
       {showForm && (
-        <form
-          onSubmit={handleSave}
-          className="rounded-2xl border border-[#E6ECE7] bg-white p-6 space-y-4"
+        <FormModal
+          open={showForm}
+          title={`${editingId ? "Edit UMKM" : "Tambah UMKM Baru"} · Langkah ${formStep} dari 3`}
+          onClose={() => setShowForm(false)}
         >
-          <div className="flex items-center justify-between border-b border-[#E6ECE7] pb-3">
-            <h2 className="font-bold text-[#1B2921]">
-              {editingId ? "Edit UMKM" : "Tambah UMKM Baru"}
-            </h2>
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              className="text-[#7B887F] cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+        <form onSubmit={handleSave} className="space-y-4 p-5">
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {formStep === 1 && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label>Nama Usaha</Label>
               <Input
@@ -210,8 +229,29 @@ export default function AdminUmkmPage() {
                 ))}
               </select>
             </div>
+            </div>
+          )}
+          {formStep === 2 && <>
+          <div className="space-y-1.5">
+            <Label>Deskripsi Usaha</Label>
+            <Textarea
+              required
+              minLength={10}
+              rows={4}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
           </div>
-
+          <div className="space-y-1.5">
+            <Label>Produk Unggulan</Label>
+            <Input
+              placeholder="Contoh: Kopi Arabika, Robusta, Kopi Tubruk"
+              value={form.products}
+              onChange={(e) => setForm({ ...form, products: e.target.value })}
+            />
+          </div>
+          </>}
+          {formStep === 3 && <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label>Nomor WhatsApp</Label>
@@ -241,28 +281,6 @@ export default function AdminUmkmPage() {
               />
             </div>
           </div>
-
-          <div className="space-y-1.5">
-            <Label>Produk Unggulan</Label>
-            <Input
-              placeholder="Contoh: Kopi Arabika, Robusta, Kopi Tubruk"
-              value={form.products}
-              onChange={(e) => setForm({ ...form, products: e.target.value })}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Deskripsi Usaha</Label>
-            <Textarea
-              required
-              rows={3}
-              value={form.description}
-              onChange={(e) =>
-                setForm({ ...form, description: e.target.value })
-              }
-            />
-          </div>
-
           <ImageUploadField
             label="Foto Produk UMKM"
             value={form.imageUrl}
@@ -291,8 +309,15 @@ export default function AdminUmkmPage() {
               Aktif di Direktori
             </label>
           </div>
+          </>}
 
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-between gap-2 border-t border-[#E6ECE7] pt-4">
+            {formStep > 1 ? (
+              <Button type="button" variant="outline" onClick={() => setFormStep(formStep - 1)}>
+                Sebelumnya
+              </Button>
+            ) : <span />}
+            <div className="flex gap-2">
             <Button
               type="button"
               variant="outline"
@@ -302,24 +327,33 @@ export default function AdminUmkmPage() {
             </Button>
             <Button type="submit" disabled={saving}>
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Simpan UMKM
+              {formStep < 3 ? "Berikutnya" : "Simpan UMKM"}
             </Button>
+            </div>
           </div>
         </form>
+        </FormModal>
       )}
 
       {loading ? (
         <div className="rounded-2xl border border-[#E6ECE7] bg-white p-10 text-center text-sm text-[#7B887F]">
           Memuat data UMKM...
         </div>
+      ) : umkms.length === 0 ? (
+        <EmptyState title="Belum ada UMKM terdaftar" description="Data usaha warga akan muncul setelah ditambahkan." />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {umkms.map((row) => (
+          {pageItems.map((row) => (
             <div
               key={row.id}
-              className="flex flex-col justify-between rounded-2xl border border-[#E6ECE7] bg-white p-5 space-y-3"
+              className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white space-y-3"
             >
-              <div className="space-y-1.5">
+              <SafeImage
+                src={row.imageUrl || "/images/umkm-kopi.jpg"}
+                alt={row.name}
+                className="h-44 w-full object-cover"
+              />
+              <div className="space-y-1.5 px-5">
                 <div className="flex items-center gap-2">
                   <Badge>{row.category.name}</Badge>
                   {row.isFeatured && <Badge variant="success">Unggulan</Badge>}
@@ -332,7 +366,7 @@ export default function AdminUmkmPage() {
                   {row.description}
                 </p>
               </div>
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E6ECE7]">
+              <div className="flex items-center justify-end gap-2 border-t border-[#E6ECE7] px-5 py-3">
                 <Button
                   size="sm"
                   variant="outline"
@@ -351,6 +385,14 @@ export default function AdminUmkmPage() {
               </div>
             </div>
           ))}
+          <div className="col-span-full">
+            <Pagination
+              page={page}
+              pageCount={pageCount}
+              totalItems={umkms.length}
+              onPageChange={setPage}
+            />
+          </div>
         </div>
       )}
     </div>

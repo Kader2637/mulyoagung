@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireFeatureSession } from "@/lib/auth";
+import { contentUrlSchema } from "@/lib/validations";
 import { z } from "zod";
 
 const agendaSchema = z.object({
   title: z.string().min(3),
   category: z.string().min(2),
   description: z.string().min(5),
+  imageUrl: contentUrlSchema,
   location: z.string().min(2),
   eventDate: z.string().min(4),
   startTime: z.string().min(2),
@@ -40,6 +42,7 @@ export async function POST(request: Request) {
   const created = await prisma.villageAgenda.create({
     data: {
       ...parsed.data,
+      imageUrl: parsed.data.imageUrl || null,
       eventDate: new Date(parsed.data.eventDate),
       endTime: parsed.data.endTime || null,
     },

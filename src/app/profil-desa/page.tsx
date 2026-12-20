@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { PageHero } from "@/components/layout/page-hero";
 import { Badge } from "@/components/ui/badge";
 import { SafeImage } from "@/components/ui/safe-image";
+import { EmptyState } from "@/components/ui/empty-state";
 import { VillageMapClient } from "@/components/map/village-map-client";
 import { VillageTimeline } from "@/components/home/village-timeline";
 import { VillageGallery } from "@/components/home/village-gallery";
@@ -117,7 +118,9 @@ export default async function ProfilDesaPage() {
       <section className="border-y border-[#E6ECE7] bg-white py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal variant="fade-up">
-            <div className="grid grid-cols-2 gap-8 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[#E6ECE7]">
+            {statistics.length === 0 ? (
+              <EmptyState title="Statistik belum tersedia" description="Data statistik akan tampil setelah dilengkapi." />
+            ) : <div className="grid grid-cols-2 gap-8 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[#E6ECE7]">
               {statistics.map((s) => (
                 <div key={s.id} className="pt-4 lg:pt-0 lg:pl-8 first:pl-0">
                   <p className="text-3xl sm:text-5xl font-bold tracking-tight text-[#176B45]">
@@ -131,7 +134,7 @@ export default async function ProfilDesaPage() {
                   )}
                 </div>
               ))}
-            </div>
+            </div>}
           </Reveal>
         </div>
       </section>
@@ -163,18 +166,22 @@ export default async function ProfilDesaPage() {
                   Empat Pilar Penggerak Desa
                 </h2>
               </div>
-              <div className="divide-y divide-[#E6ECE7]">
-                {missionLines.map((line, idx) => (
-                  <div key={idx} className="py-4 first:pt-0 last:pb-0 flex items-start gap-4">
-                    <span className="font-mono text-sm font-bold text-[#176B45] bg-[#EAF5EF] px-2.5 py-1 rounded-lg shrink-0">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <p className="text-sm sm:text-base text-[#1B2921]/85 leading-relaxed">
-                      {line}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              {missionLines.length === 0 ? (
+                <EmptyState title="Misi desa belum tersedia" description="Informasi misi akan ditampilkan setelah diisi." />
+              ) : (
+                <div className="divide-y divide-[#E6ECE7]">
+                  {missionLines.map((line, idx) => (
+                    <div key={idx} className="py-4 first:pt-0 last:pb-0 flex items-start gap-4">
+                      <span className="font-mono text-sm font-bold text-[#176B45] bg-[#EAF5EF] px-2.5 py-1 rounded-lg shrink-0">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <p className="text-sm sm:text-base text-[#1B2921]/85 leading-relaxed">
+                        {line}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </Reveal>
@@ -195,7 +202,9 @@ export default async function ProfilDesaPage() {
             </p>
           </Reveal>
           <div className="lg:col-span-7">
-            <VillageTimeline items={timeline} />
+            {timeline.length === 0 ? (
+              <EmptyState title="Timeline belum tersedia" description="Riwayat perkembangan desa akan tampil setelah ditambahkan." />
+            ) : <VillageTimeline items={timeline} />}
           </div>
         </div>
       </section>
@@ -213,7 +222,9 @@ export default async function ProfilDesaPage() {
           </div>
         </Reveal>
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {potentials.length === 0 ? (
+          <EmptyState title="Belum ada potensi desa" description="Informasi potensi akan tampil setelah ditambahkan." />
+        ) : <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {leadPotential && (
             <Link
               href={`/potensi/${leadPotential.slug}`}
@@ -261,17 +272,23 @@ export default async function ProfilDesaPage() {
               </Link>
             ))}
           </div>
-        </div>
+        </div>}
       </section>
 
       {/* 7. Galeri Desa */}
-      {gallery.length > 0 && (
+      {gallery.length > 0 ? (
         <section className="border-y border-[#E6ECE7] bg-white py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
             <h2 className="text-2xl sm:text-3xl font-bold text-[#1B2921]">
               Galeri Dokumentasi Desa
             </h2>
             <VillageGallery items={gallery} />
+          </div>
+        </section>
+      ) : (
+        <section className="border-y border-[#E6ECE7] bg-white py-10">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <EmptyState title="Galeri belum tersedia" description="Foto dan dokumentasi desa akan tampil setelah ditambahkan." />
           </div>
         </section>
       )}
@@ -281,15 +298,19 @@ export default async function ProfilDesaPage() {
         <h2 className="text-2xl sm:text-3xl font-bold text-[#1B2921]">
           Peta Wilayah & Fasilitas Desa
         </h2>
-        <VillageMapClient
-          locations={locations}
-          boundaries={boundaries}
-          center={[
-            profile?.latitude ?? -6.914744,
-            profile?.longitude ?? 107.717613,
-          ]}
-          height="480px"
-        />
+        {locations.length === 0 && boundaries.length === 0 ? (
+          <EmptyState title="Data peta belum tersedia" description="Lokasi dan batas wilayah akan tampil setelah diunggah." />
+        ) : (
+          <VillageMapClient
+            locations={locations}
+            boundaries={boundaries}
+            center={[
+              profile?.latitude ?? -6.914744,
+              profile?.longitude ?? 107.717613,
+            ]}
+            height="480px"
+          />
+        )}
       </section>
     </main>
   );

@@ -61,6 +61,14 @@ Setelah migration dan seed dijalankan, Super Admin dapat mengelola dusun melalui
 
 Migration dusun menambah tabel dusun, statistik, dan galeri; relasi berita, potensi, dan agenda ke dusun bersifat opsional agar konten desa yang sudah ada tetap kompatibel. Penghapusan dusun menghapus statistik/galeri terkait, tetapi mempertahankan berita, potensi, dan agenda dengan melepas relasi dusunnya.
 
+## Upload Media dan Hosting VPS
+
+Gambar diunggah dalam format aslinya, lalu dikompres dan dikonversi ke WebP di server (maksimal 25 MB sebelum kompresi; hasil maksimal 4 MB). Video MP4/WEBM dikonversi FFmpeg menjadi MP4 720p; berkas sumber dibatasi 50 MB. Pada Hostinger VPS, pasang FFmpeg dan jalankan aplikasi dengan Node.js. Bila FFmpeg tidak berada di `PATH`, set `FFMPEG_PATH` ke lokasi binary.
+
+Jika VPS menggunakan Nginx sebagai reverse proxy, atur batas request sedikit di atas 50 MB (misalnya `client_max_body_size 60m`) dan timeout proxy yang cukup untuk proses video. Unggahan tetap memerlukan `BLOB_READ_WRITE_TOKEN` karena berkas saat ini disimpan di Vercel Blob; hosting aplikasi di Hostinger saja tidak memindahkan storage tersebut. Isi variabel dengan **Read-Write Token** dari pengaturan Vercel Blob store (format token biasanya diawali `vercel_blob_rw_`), bukan nama store seperti `mulyoagung-blob`. Setelah mengubah environment, restart aplikasi atau deploy ulang.
+
+Sebelum rilis, jalankan `npm run db:migrate` hanya setelah memastikan `DATABASE_URL` menunjuk database target yang benar dan cadangan database tersedia. Seed tidak wajib untuk hosting kosong. Template impor pengguna dapat diunduh dari menu **Manajemen Pengguna**; tanggal lahir pada Excel (`ddmmyyyy`) menjadi kata sandi awal dan tidak disimpan sebagai data profil. Akun impor diwajibkan mengganti kata sandi saat login pertama.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AnimatedCounter, Reveal } from "@/components/motion/primitives";
 import { PortalBarChart } from "@/components/portal/portal-bar-chart";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatDate } from "@/lib/utils";
 import {
   Activity,
@@ -174,7 +175,9 @@ export default async function AdminDashboardPage({
           </div>
 
           <div className="space-y-3">
-            {activityLogs.map((log) => (
+            {activityLogs.length === 0 ? (
+              <EmptyState title="Belum ada aktivitas" description="Aktivitas admin akan tampil di sini." />
+            ) : activityLogs.map((log) => (
               <div
                 key={log.id}
                 className="rounded-xl border border-[#E6ECE7] bg-[#F8FAF7] p-3 text-xs space-y-1"
@@ -210,7 +213,9 @@ export default async function AdminDashboardPage({
             </Link>
           </div>
           <div className="space-y-3">
-            {complaints.slice(0, 5).map((c) => (
+            {complaints.length === 0 ? (
+              <EmptyState title="Belum ada pengaduan" description="Pengaduan warga akan tampil setelah diterima." />
+            ) : complaints.slice(0, 5).map((c) => (
               <div
                 key={c.id}
                 className="flex items-start justify-between gap-3 rounded-xl border border-[#E6ECE7] p-3.5"

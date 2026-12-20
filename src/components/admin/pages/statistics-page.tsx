@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination, usePagination } from "@/components/ui/pagination";
 
 interface StatRow {
   id: string;
@@ -17,6 +19,7 @@ interface StatRow {
 
 export default function AdminStatistikPage() {
   const [items, setItems] = useState<StatRow[]>([]);
+  const { page, pageCount, pageItems, setPage } = usePagination(items);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -64,12 +67,16 @@ export default function AdminStatistikPage() {
         <div className="rounded-2xl border border-[#E6ECE7] bg-white p-8 text-center text-sm text-[#7B887F]">
           Memuat statistik...
         </div>
+      ) : items.length === 0 ? (
+        <EmptyState title="Statistik belum tersedia" description="Belum ada data statistik untuk dikelola." />
       ) : (
         <form
           onSubmit={handleSave}
           className="rounded-2xl border border-[#E6ECE7] bg-white p-6 space-y-5"
         >
-          {items.map((item, idx) => (
+          {pageItems.map((item) => {
+            const idx = items.findIndex((entry) => entry.id === item.id);
+            return (
             <div
               key={item.id}
               className="grid grid-cols-1 gap-3 sm:grid-cols-12 items-end rounded-xl border border-[#E6ECE7] bg-[#F8FAF7] p-4"
@@ -127,7 +134,14 @@ export default function AdminStatistikPage() {
                 </label>
               </div>
             </div>
-          ))}
+            );
+          })}
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            totalItems={items.length}
+            onPageChange={setPage}
+          />
 
           <Button type="submit" disabled={saving}>
             {saving ? (

@@ -11,7 +11,15 @@ const updateReqSchema = z.object({
     "SELESAI",
     "DITOLAK",
   ]),
-  officerNote: z.string().max(500).optional(),
+  officerNote: z.string().trim().max(500).optional(),
+}).superRefine((value, context) => {
+  if (value.status === "DITOLAK" && (value.officerNote?.length || 0) < 5) {
+    context.addIssue({
+      code: "custom",
+      path: ["officerNote"],
+      message: "Alasan penolakan minimal 5 karakter",
+    });
+  }
 });
 
 export async function PATCH(
@@ -32,7 +40,7 @@ export async function PATCH(
     where: { id },
     data: {
       status: parsed.data.status,
-      officerNote: parsed.data.officerNote || null,
+      officerNote: parsed.data.officerNote?.trim() || null,
     },
     include: { service: { select: { title: true } } },
   });

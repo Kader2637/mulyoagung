@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, MapPin, Ruler, Users, UsersRound } from "lucide-react";
+import { ExternalLink, MapPin, Ruler, Users, UsersRound } from "lucide-react";
 import { PageHero } from "@/components/layout/page-hero";
 import { SafeImage } from "@/components/ui/safe-image";
+import { EmptyState } from "@/components/ui/empty-state";
 import { prisma } from "@/lib/prisma";
 import { formatDate, formatNumber } from "@/lib/utils";
 
@@ -22,9 +23,6 @@ export default async function HamletDetailPage({
   });
   if (!hamletIdentity) notFound();
 
-  const demoContentFilter = hamletIdentity.isDemoData
-    ? { OR: [{ isPublished: true }, { category: "Data Demo" }] }
-    : { isPublished: true };
   const hamlet = await prisma.hamlet.findUnique({
     where: { id: hamletIdentity.id },
     include: {
@@ -33,19 +31,15 @@ export default async function HamletDetailPage({
         orderBy: { displayOrder: "asc" },
       },
       gallery: {
-        where: hamletIdentity.isDemoData
-          ? { OR: [{ isPublished: true, isDemoData: false }, { isDemoData: true }] }
-          : { isPublished: true, isDemoData: false },
+        where: { isPublished: true },
         orderBy: { createdAt: "desc" },
       },
-      news: { where: demoContentFilter, orderBy: { publishedAt: "desc" }, take: 6 },
-      potentials: { where: demoContentFilter, orderBy: { createdAt: "desc" }, take: 6 },
+      news: { where: { isPublished: true }, orderBy: { publishedAt: "desc" }, take: 6 },
+      potentials: { where: { isPublished: true }, orderBy: { createdAt: "desc" }, take: 6 },
       agendas: {
         where: {
           eventDate: { gte: startOfToday },
-          OR: hamletIdentity.isDemoData
-            ? [{ isPublished: true }, { category: "Data Demo" }]
-            : [{ isPublished: true }],
+          isPublished: true,
         },
         orderBy: { eventDate: "asc" },
         take: 6,
@@ -100,9 +94,25 @@ export default async function HamletDetailPage({
               )}
             </div>
           )}
+          {hamlet.websiteUrl && (
+            <div className="rounded-2xl border border-[#E6ECE7] bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#7B887F]">
+                Website Resmi
+              </p>
+              <a
+                href={hamlet.websiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-2 break-all text-sm font-semibold text-[#176B45] hover:underline"
+              >
+                {hamlet.websiteUrl}
+                <ExternalLink className="h-4 w-4 shrink-0" />
+              </a>
+            </div>
+          )}
         </section>
 
-        {hamlet.statistics.length > 0 && (
+        {hamlet.statistics.length > 0 ? (
           <section>
             <h2 className="mb-4 text-2xl font-bold text-[#1B2921]">Statistik Penduduk</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -114,9 +124,14 @@ export default async function HamletDetailPage({
               ))}
             </div>
           </section>
+        ) : (
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-[#1B2921]">Statistik Penduduk</h2>
+            <EmptyState title="Statistik dusun belum tersedia" description="Data penduduk akan ditampilkan setelah diisi." />
+          </section>
         )}
 
-        {hamlet.gallery.length > 0 && (
+        {hamlet.gallery.length > 0 ? (
           <section>
             <h2 className="mb-4 text-2xl font-bold text-[#1B2921]">Galeri Dusun</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -128,29 +143,46 @@ export default async function HamletDetailPage({
               ))}
             </div>
           </section>
+        ) : (
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-[#1B2921]">Galeri Dusun</h2>
+            <EmptyState title="Galeri dusun masih kosong" description="Foto dusun akan tampil setelah diterbitkan." />
+          </section>
         )}
 
-        {hamlet.news.length > 0 && (
+        {hamlet.news.length > 0 ? (
           <section>
             <h2 className="mb-4 text-2xl font-bold text-[#1B2921]">Berita Dusun</h2>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {hamlet.news.map((news) => (
-                <article key={news.id} className="rounded-2xl border border-[#E6ECE7] bg-white p-5">
-                  <p className="text-xs text-[#7B887F]">{formatDate(news.publishedAt)} · {news.category}</p>
-                  <h3 className="mt-2 font-bold text-[#1B2921]">{news.title}</h3>
-                  <p className="mt-2 line-clamp-3 text-sm text-[#58665D]">{news.excerpt}</p>
-                  {news.isPublished ? (
-                    <Link href={`/berita/${news.slug}`} className="mt-3 inline-block text-sm font-semibold text-[#176B45] hover:underline">Baca berita</Link>
-                  ) : (
-                    <p className="mt-3 text-xs font-medium text-amber-700">Pratinjau demo · belum diterbitkan</p>
-                  )}
+                <article key={news.id} className="overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white">
+                  <SafeImage
+                    src={news.imageUrl || "/images/hero-berita.jpg"}
+                    alt={news.title}
+                    className="aspect-[16/10] w-full object-cover"
+                  />
+                  <div className="p-5">
+                    <p className="text-xs text-[#7B887F]">{formatDate(news.publishedAt)} · {news.category}</p>
+                    <h3 className="mt-2 font-bold text-[#1B2921]">{news.title}</h3>
+                    <p className="mt-2 line-clamp-3 text-sm text-[#58665D]">{news.excerpt}</p>
+                    {news.isPublished ? (
+                      <Link href={`/berita/${news.slug}`} className="mt-3 inline-block text-sm font-semibold text-[#176B45] hover:underline">Baca berita</Link>
+                    ) : (
+                      <p className="mt-3 text-xs font-medium text-amber-700">Pratinjau demo · belum diterbitkan</p>
+                    )}
+                  </div>
                 </article>
               ))}
             </div>
           </section>
+        ) : (
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-[#1B2921]">Berita Dusun</h2>
+            <EmptyState title="Belum ada berita dusun" description="Berita yang diterbitkan akan muncul di sini." />
+          </section>
         )}
 
-        {hamlet.potentials.length > 0 && (
+        {hamlet.potentials.length > 0 ? (
           <section>
             <h2 className="mb-4 text-2xl font-bold text-[#1B2921]">Potensi Dusun</h2>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -162,20 +194,38 @@ export default async function HamletDetailPage({
               ))}
             </div>
           </section>
+        ) : (
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-[#1B2921]">Potensi Dusun</h2>
+            <EmptyState title="Belum ada potensi dusun" description="Data potensi akan tampil setelah ditambahkan." />
+          </section>
         )}
 
-        {hamlet.agendas.length > 0 && (
+        {hamlet.agendas.length > 0 ? (
           <section>
             <h2 className="mb-4 text-2xl font-bold text-[#1B2921]">Kegiatan Masyarakat</h2>
             <div className="space-y-3">
               {hamlet.agendas.map((agenda) => (
-                <article key={agenda.id} className="flex flex-col gap-3 rounded-2xl border border-[#E6ECE7] bg-white p-5 sm:flex-row sm:items-center">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF5EF] text-[#176B45]"><CalendarDays className="h-5 w-5" /></div>
-                  <div className="flex-1"><h3 className="font-bold text-[#1B2921]">{agenda.title}</h3><p className="mt-1 text-sm text-[#7B887F]">{agenda.category} · {agenda.location} · {agenda.startTime}</p></div>
-                  <time className="text-sm font-semibold text-[#176B45]">{formatDate(agenda.eventDate)}</time>
+                <article key={agenda.id} className="flex flex-col gap-4 overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white p-4 sm:flex-row sm:items-center sm:p-5">
+                  <SafeImage
+                    src={agenda.imageUrl || "/images/hero-village.jpg"}
+                    alt={agenda.title}
+                    className="h-40 w-full shrink-0 rounded-xl object-cover sm:h-24 sm:w-36"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#176B45]">{agenda.category}</p>
+                    <h3 className="mt-1 font-bold text-[#1B2921]">{agenda.title}</h3>
+                    <p className="mt-1 text-sm text-[#7B887F]">{agenda.location} · {agenda.startTime}</p>
+                  </div>
+                  <time className="shrink-0 rounded-xl bg-[#F5F8F5] px-3 py-2 text-sm font-semibold text-[#176B45]">{formatDate(agenda.eventDate)}</time>
                 </article>
               ))}
             </div>
+          </section>
+        ) : (
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-[#1B2921]">Kegiatan Masyarakat</h2>
+            <EmptyState title="Belum ada kegiatan" description="Kegiatan masyarakat yang diterbitkan akan muncul di sini." />
           </section>
         )}
       </main>

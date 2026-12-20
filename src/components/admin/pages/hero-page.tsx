@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Eye, EyeOff, Loader2, Pencil, Plus, Star, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, Loader2, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { SafeImage } from "@/components/ui/safe-image";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination, usePagination } from "@/components/ui/pagination";
+import { FormModal } from "@/components/admin/form-modal";
 
 interface HeroSlideRow {
   id: string;
@@ -32,6 +35,7 @@ const EMPTY_FORM = {
 
 export default function AdminHeroPage() {
   const [slides, setSlides] = useState<HeroSlideRow[]>([]);
+  const { page, pageCount, pageItems, setPage } = usePagination(slides);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -119,22 +123,12 @@ export default function AdminHeroPage() {
       </div>
 
       {showForm && (
-        <form
-          onSubmit={handleSave}
-          className="rounded-2xl border border-[#E6ECE7] bg-white p-6 space-y-4"
+        <FormModal
+          open={showForm}
+          title={editingId ? "Edit Slide Hero" : "Slide Hero Baru"}
+          onClose={() => setShowForm(false)}
         >
-          <div className="flex items-center justify-between border-b border-[#E6ECE7] pb-3">
-            <h2 className="font-bold text-[#1B2921]">
-              {editingId ? "Edit Slide Hero" : "Slide Hero Baru"}
-            </h2>
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              className="text-[#7B887F] cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+        <form onSubmit={handleSave} className="space-y-4 p-5">
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -216,13 +210,16 @@ export default function AdminHeroPage() {
             </Button>
           </div>
         </form>
+        </FormModal>
       )}
 
       {loading ? (
         <p className="text-sm text-[#7B887F]">Memuat slide hero...</p>
+      ) : slides.length === 0 ? (
+        <EmptyState title="Belum ada slide hero" description="Tambahkan gambar latar agar slideshow halaman utama mulai tampil." />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {slides.map((s) => (
+          {pageItems.map((s) => (
             <div
               key={s.id}
               className="overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white flex flex-col"
@@ -292,6 +289,14 @@ export default function AdminHeroPage() {
               </div>
             </div>
           ))}
+          <div className="col-span-full">
+            <Pagination
+              page={page}
+              pageCount={pageCount}
+              totalItems={slides.length}
+              onPageChange={setPage}
+            />
+          </div>
         </div>
       )}
     </div>

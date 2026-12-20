@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
+import { SafeImage } from "@/components/ui/safe-image";
 import { formatDate } from "@/lib/utils";
+import { Pagination, usePagination } from "@/components/ui/pagination";
+import { FormModal } from "@/components/admin/form-modal";
 
 interface NewsRow {
   id: string;
@@ -32,10 +35,12 @@ const EMPTY_FORM = {
 
 export default function AdminBeritaPage() {
   const [items, setItems] = useState<NewsRow[]>([]);
+  const { page, pageCount, pageItems, setPage } = usePagination(items);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [formStep, setFormStep] = useState(1);
   const [form, setForm] = useState(EMPTY_FORM);
 
   async function loadData() {
@@ -59,6 +64,7 @@ export default function AdminBeritaPage() {
   function openCreate() {
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setFormStep(1);
     setShowForm(true);
   }
 
@@ -72,11 +78,24 @@ export default function AdminBeritaPage() {
       imageUrl: row.imageUrl || "",
       isPublished: row.isPublished,
     });
+    setFormStep(1);
     setShowForm(true);
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    if (formStep === 1) {
+      if (form.title.trim().length < 5 || form.excerpt.trim().length < 10) {
+        toast.error("Judul minimal 5 karakter dan ringkasan minimal 10 karakter.");
+        return;
+      }
+      setFormStep(2);
+      return;
+    }
+    if (form.content.trim().length < 20) {
+      toast.error("Isi berita minimal 20 karakter.");
+      return;
+    }
     setSaving(true);
     try {
       const url = editingId
@@ -132,28 +151,20 @@ export default function AdminBeritaPage() {
       </div>
 
       {showForm && (
-        <form
-          onSubmit={handleSave}
-          className="rounded-2xl border border-[#E6ECE7] bg-white p-6 space-y-4"
+        <FormModal
+          open={showForm}
+          title={`${editingId ? "Edit Berita" : "Tambah Berita Baru"} · Langkah ${formStep} dari 2`}
+          onClose={() => setShowForm(false)}
         >
-          <div className="flex items-center justify-between border-b border-[#E6ECE7] pb-3">
-            <h2 className="font-bold text-[#1B2921]">
-              {editingId ? "Edit Berita" : "Tambah Berita Baru"}
-            </h2>
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              className="text-[#7B887F] hover:text-[#1B2921] cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
+        <form onSubmit={handleSave} className="space-y-4 p-5">
+          {formStep === 1 ? (
+          <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Judul Berita</Label>
               <Input
                 required
+                minLength={5}
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
               />
@@ -177,16 +188,20 @@ export default function AdminBeritaPage() {
             <Label>Ringkasan Singkat</Label>
             <Textarea
               required
+              minLength={10}
               rows={2}
               value={form.excerpt}
               onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
             />
           </div>
-
+          </>
+          ) : (
+          <>
           <div className="space-y-1.5">
             <Label>Isi Berita Lengkap</Label>
             <Textarea
               required
+              minLength={20}
               rows={5}
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
@@ -210,8 +225,15 @@ export default function AdminBeritaPage() {
             />
             Publikasikan langsung ke halaman warga
           </label>
+          </>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
+            {formStep === 2 && (
+              <Button type="button" variant="outline" onClick={() => setFormStep(1)}>
+                Sebelumnya
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -221,10 +243,11 @@ export default function AdminBeritaPage() {
             </Button>
             <Button type="submit" disabled={saving}>
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Simpan Berita
+              {formStep === 1 ? "Berikutnya" : "Simpan Berita"}
             </Button>
           </div>
         </form>
+        </FormModal>
       )}
 
       {loading ? (
@@ -237,12 +260,18 @@ export default function AdminBeritaPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {items.map((row) => (
+          {pageItems.map((row) => (
             <div
               key={row.id}
               className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[#E6ECE7] bg-white p-5"
             >
-              <div className="space-y-1">
+              <div className="flex min-w-0 items-center gap-4">
+                <SafeImage
+                  src={row.imageUrl || "/images/hero-berita.jpg"}
+                  alt={row.title}
+                  className="h-20 w-28 shrink-0 rounded-xl object-cover"
+                />
+                <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge>{row.category}</Badge>
                   <Badge variant={row.isPublished ? "success" : "secondary"}>
@@ -256,6 +285,7 @@ export default function AdminBeritaPage() {
                 <p className="text-xs text-[#7B887F] line-clamp-1">
                   {row.excerpt}
                 </p>
+                </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <Button
@@ -276,6 +306,12 @@ export default function AdminBeritaPage() {
               </div>
             </div>
           ))}
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            totalItems={items.length}
+            onPageChange={setPage}
+          />
         </div>
       )}
     </div>

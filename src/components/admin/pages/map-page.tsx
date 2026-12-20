@@ -19,7 +19,9 @@ import { Input, Label, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { VillageMapClient } from "@/components/map/village-map-client";
+import { EmptyState } from "@/components/ui/empty-state";
 import { getCategoryMeta } from "@/components/map/map-icons";
+import { Pagination, usePagination } from "@/components/ui/pagination";
 import type {
   MapBoundaryItem,
   MapLocationItem,
@@ -54,6 +56,8 @@ export default function AdminPetaPage() {
   const [tab, setTab] = useState<"locations" | "boundaries">("locations");
   const [locations, setLocations] = useState<MapLocationItem[]>([]);
   const [boundaries, setBoundaries] = useState<MapBoundaryItem[]>([]);
+  const locationsPagination = usePagination(locations);
+  const boundariesPagination = usePagination(boundaries);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -61,9 +65,11 @@ export default function AdminPetaPage() {
   const [showLocForm, setShowLocForm] = useState(false);
   const [editingLocId, setEditingLocId] = useState<string | null>(null);
   const [locForm, setLocForm] = useState(EMPTY_LOC);
+  const [locStep, setLocStep] = useState(1);
 
   // Boundary form
   const [showBoundForm, setShowBoundForm] = useState(false);
+  const [boundStep, setBoundStep] = useState(1);
   const [boundForm, setBoundForm] = useState({
     name: "",
     type: "DESA" as "DESA" | "DUSUN" | "JALAN" | "SUNGAI" | "LAINNYA",
@@ -98,12 +104,14 @@ export default function AdminPetaPage() {
 
   function openCreateLocation() {
     setEditingLocId(null);
+    setLocStep(1);
     setLocForm(EMPTY_LOC);
     setShowLocForm(true);
   }
 
   function openEditLocation(loc: MapLocationItem) {
     setEditingLocId(loc.id);
+    setLocStep(1);
     setLocForm({
       name: loc.name,
       category: loc.category,
@@ -120,6 +128,14 @@ export default function AdminPetaPage() {
 
   async function handleSaveLocation(e: React.FormEvent) {
     e.preventDefault();
+    if (locStep === 1) {
+      if (locForm.name.trim().length < 2) {
+        toast.error("Nama lokasi minimal 2 karakter.");
+        return;
+      }
+      setLocStep(2);
+      return;
+    }
     setSaving(true);
     try {
       const url = editingLocId
@@ -189,6 +205,14 @@ export default function AdminPetaPage() {
 
   async function handleSaveBoundary(e: React.FormEvent) {
     e.preventDefault();
+    if (boundStep === 1) {
+      if (boundForm.name.trim().length < 2) {
+        toast.error("Nama layer minimal 2 karakter.");
+        return;
+      }
+      setBoundStep(2);
+      return;
+    }
     let parsedGeo: Record<string, unknown>;
     try {
       parsedGeo = JSON.parse(boundForm.geojsonText);
@@ -338,6 +362,7 @@ export default function AdminPetaPage() {
                   {editingLocId
                     ? "Edit Titik Lokasi"
                     : "Tambah Titik Lokasi Baru (Klik peta untuk pilih koordinat)"}
+                  {" "}· Langkah {locStep} dari 2
                 </h2>
                 <button
                   type="button"
@@ -348,6 +373,8 @@ export default function AdminPetaPage() {
                 </button>
               </div>
 
+              {locStep === 1 && (
+              <>
               <VillageMapClient
                 locations={[]}
                 center={[locForm.latitude, locForm.longitude]}
@@ -391,7 +418,11 @@ export default function AdminPetaPage() {
                   </select>
                 </div>
               </div>
+              </>
+              )}
 
+              {locStep === 2 && (
+              <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label>Alamat</Label>
@@ -473,8 +504,15 @@ export default function AdminPetaPage() {
                 />
                 Aktifkan marker di peta publik
               </label>
+              </>
+              )}
 
               <div className="flex justify-end gap-2">
+                {locStep === 2 && (
+                  <Button type="button" variant="outline" onClick={() => setLocStep(1)}>
+                    Sebelumnya
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -484,7 +522,7 @@ export default function AdminPetaPage() {
                 </Button>
                 <Button type="submit" disabled={saving}>
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Simpan Lokasi
+                  {locStep === 1 ? "Berikutnya" : "Simpan Lokasi"}
                 </Button>
               </div>
             </form>
@@ -493,8 +531,10 @@ export default function AdminPetaPage() {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {loading ? (
               <p className="text-sm text-[#7B887F]">Memuat titik lokasi...</p>
+            ) : locations.length === 0 ? (
+              <EmptyState title="Belum ada titik lokasi" description="Tambahkan lokasi untuk menampilkan marker di peta." className="md:col-span-2" />
             ) : (
-              locations.map((loc) => {
+              locationsPagination.pageItems.map((loc) => {
                 const meta = getCategoryMeta(loc.category);
                 const active = loc.isActive !== false;
                 return (
@@ -557,6 +597,14 @@ export default function AdminPetaPage() {
                 );
               })
             )}
+            <div className="md:col-span-2">
+              <Pagination
+                page={locationsPagination.page}
+                pageCount={locationsPagination.pageCount}
+                totalItems={locations.length}
+                onPageChange={locationsPagination.setPage}
+              />
+            </div>
           </div>
         </div>
       )}
@@ -564,7 +612,7 @@ export default function AdminPetaPage() {
       {tab === "boundaries" && (
         <div className="space-y-4">
           <div className="flex justify-end">
-            <Button onClick={() => setShowBoundForm(!showBoundForm)}>
+            <Button onClick={() => { setBoundStep(1); setShowBoundForm(!showBoundForm); }}>
               <Upload className="h-4 w-4" />
               Unggah GeoJSON Batas Wilayah
             </Button>
@@ -577,7 +625,7 @@ export default function AdminPetaPage() {
             >
               <div className="flex items-center justify-between border-b border-[#E6ECE7] pb-3">
                 <h2 className="font-bold text-[#1B2921]">
-                  Unggah Layer GeoJSON Resmi Desa
+                  Unggah Layer GeoJSON Resmi Desa · Langkah {boundStep} dari 2
                 </h2>
                 <button
                   type="button"
@@ -588,7 +636,7 @@ export default function AdminPetaPage() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {boundStep === 1 && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Nama Wilayah / Layer</Label>
                   <Input
@@ -624,8 +672,10 @@ export default function AdminPetaPage() {
                     <option value="LAINNYA">Area Geografis Lainnya</option>
                   </select>
                 </div>
-              </div>
+              </div>}
 
+              {boundStep === 2 && (
+              <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label>Warna Garis Batas</Label>
@@ -712,8 +762,15 @@ export default function AdminPetaPage() {
                 />
                 Data resmi dari Pemerintah Desa / BIG / BPN
               </label>
+              </>
+              )}
 
               <div className="flex justify-end gap-2">
+                {boundStep === 2 && (
+                  <Button type="button" variant="outline" onClick={() => setBoundStep(1)}>
+                    Sebelumnya
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -723,7 +780,7 @@ export default function AdminPetaPage() {
                 </Button>
                 <Button type="submit" disabled={saving}>
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Simpan Layer GeoJSON
+                  {boundStep === 1 ? "Berikutnya" : "Simpan Layer GeoJSON"}
                 </Button>
               </div>
             </form>
@@ -735,7 +792,7 @@ export default function AdminPetaPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {boundaries.map((b) => (
+              {boundariesPagination.pageItems.map((b) => (
                 <div
                   key={b.id}
                   className="flex items-center justify-between gap-3 rounded-2xl border border-[#E6ECE7] bg-white p-4"
@@ -762,6 +819,14 @@ export default function AdminPetaPage() {
                   </Button>
                 </div>
               ))}
+              <div className="md:col-span-2">
+                <Pagination
+                  page={boundariesPagination.page}
+                  pageCount={boundariesPagination.pageCount}
+                  totalItems={boundaries.length}
+                  onPageChange={boundariesPagination.setPage}
+                />
+              </div>
             </div>
           )}
         </div>

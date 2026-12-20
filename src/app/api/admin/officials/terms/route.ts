@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdminSession } from "@/lib/auth";
-import { villageOfficerTermSchema } from "@/lib/village-officials";
+import { villageOfficerTermDetailsSchema } from "@/lib/village-officials";
 
 export async function GET() {
   const session = await requireSuperAdminSession();
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const session = await requireSuperAdminSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const parsed = villageOfficerTermSchema.safeParse(await request.json());
+  const parsed = villageOfficerTermDetailsSchema.safeParse(await request.json());
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message || "Data periode perangkat tidak valid" },
@@ -34,16 +34,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Slug periode sudah digunakan" }, { status: 409 });
   }
 
-  const { officials, ...termData } = parsed.data;
   const term = await prisma.$transaction(async (transaction) => {
-    if (termData.isCurrent) {
+    if (parsed.data.isCurrent) {
       await transaction.villageOfficerTerm.updateMany({
         where: { isCurrent: true },
         data: { isCurrent: false },
       });
     }
     const created = await transaction.villageOfficerTerm.create({
-      data: { ...termData, officials: { create: officials } },
+      data: parsed.data,
       include: { officials: { orderBy: [{ displayOrder: "asc" }, { position: "asc" }] } },
     });
     await transaction.activityLog.create({

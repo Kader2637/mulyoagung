@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { SafeImage } from "@/components/ui/safe-image";
 import { formatDate } from "@/lib/utils";
+import { Pagination, usePagination } from "@/components/ui/pagination";
 
 interface NewsItem {
   id: string;
@@ -72,8 +73,9 @@ export function NewsExplorer({
     });
   }, [news, search, selectedCategory]);
 
-  const leadNews = filteredNews[0];
-  const restNews = filteredNews.slice(1);
+  const pagination = usePagination(filteredNews);
+  const leadNews = pagination.pageItems[0];
+  const restNews = pagination.pageItems.slice(1);
 
   return (
     <div className="space-y-10">
@@ -204,6 +206,12 @@ export function NewsExplorer({
               )}
             </div>
           )}
+          <Pagination
+            page={pagination.page}
+            pageCount={pagination.pageCount}
+            totalItems={filteredNews.length}
+            onPageChange={pagination.setPage}
+          />
         </div>
 
         {/* Sidebar: Pengumuman & Agenda */}
@@ -253,15 +261,18 @@ export function NewsExplorer({
             )}
           </div>
 
-          {agendas.length > 0 && (
-            <div className="rounded-3xl border border-[#E6ECE7] bg-white p-6 space-y-4">
+          <div className="rounded-3xl border border-[#E6ECE7] bg-white p-6 space-y-4">
               <div className="flex items-center gap-2 border-b border-[#E6ECE7] pb-3">
                 <CalendarDays className="h-4 w-4 text-[#176B45]" />
                 <h2 className="text-base font-bold text-[#1B2921]">
                   Agenda Kegiatan Desa
                 </h2>
               </div>
-              <div className="space-y-3">
+              {agendas.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-[#C9D8CE] bg-[#F8FAF7] p-4 text-xs text-[#7B887F]">
+                  Belum ada agenda kegiatan yang diterbitkan.
+                </p>
+              ) : <div className="space-y-3">
                 {agendas.map((ag) => (
                   <div
                     key={ag.id}
@@ -283,9 +294,8 @@ export function NewsExplorer({
                     </p>
                   </div>
                 ))}
-              </div>
-            </div>
-          )}
+              </div>}
+          </div>
         </aside>
       </div>
     </div>

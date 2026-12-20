@@ -29,9 +29,11 @@ export interface HeroSlideItem {
 
 interface HeroSectionProps {
   villageName: string;
+  tagline: string;
   district: string;
   regency: string;
   slides: HeroSlideItem[];
+  videoUrl: string | null;
 }
 
 const FOCAL_CLASS: Record<string, string> = {
@@ -46,9 +48,11 @@ const AUTOPLAY_MS = 5500;
 
 export function HeroSection({
   villageName,
+  tagline,
   district,
   regency,
   slides,
+  videoUrl,
 }: HeroSectionProps) {
   const heroRef = useRef<HTMLElement>(null);
   const touchStartX = useRef<number | null>(null);
@@ -131,33 +135,47 @@ export function HeroSection({
         style={prefersReduced ? undefined : { y: bgY }}
         className="absolute inset-0 -top-8 -bottom-8 pointer-events-none"
       >
-        {safeSlides.map((slide, i) => {
-          const isActive = i === activeIndex;
-          const kenBurnsClass = isActive
-            ? i % 2 === 0
-              ? "animate-ken-burns-in"
-              : "animate-ken-burns-out"
-            : "";
+        {videoUrl && !prefersReduced ? (
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            poster={current.imageUrl}
+            className="absolute inset-0 h-full w-full object-cover"
+            aria-label={`Video latar ${villageName}`}
+          >
+            <source src={videoUrl} />
+          </video>
+        ) : (
+          safeSlides.map((slide, i) => {
+            const isActive = i === activeIndex;
+            const kenBurnsClass = isActive
+              ? i % 2 === 0
+                ? "animate-ken-burns-in"
+                : "animate-ken-burns-out"
+              : "";
 
-          return (
-            <div
-              key={slide.id}
-              aria-hidden={!isActive}
-              className={`absolute inset-0 transition-opacity duration-[1500ms] ease-in-out ${
-                isActive ? "opacity-100 z-[1]" : "opacity-0 z-0"
-              }`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={slide.imageUrl}
-                alt={slide.title}
-                className={`h-full w-full object-cover ${
-                  FOCAL_CLASS[slide.focalPoint] || "object-center"
-                } ${kenBurnsClass}`}
-              />
-            </div>
-          );
-        })}
+            return (
+              <div
+                key={slide.id}
+                aria-hidden={!isActive}
+                className={`absolute inset-0 transition-opacity duration-[1500ms] ease-in-out ${
+                  isActive ? "opacity-100 z-[1]" : "opacity-0 z-0"
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={slide.imageUrl}
+                  alt={slide.title}
+                  className={`h-full w-full object-cover ${
+                    FOCAL_CLASS[slide.focalPoint] || "object-center"
+                  } ${kenBurnsClass}`}
+                />
+              </div>
+            );
+          })
+        )}
       </motion.div>
 
       {/* Dark Gradient Overlays for Editorial Contrast */}
@@ -186,24 +204,14 @@ export function HeroSection({
             </span>
           </motion.div>
 
-          <h1 className="text-4xl font-bold tracking-tight sm:text-6xl lg:text-7xl lg:leading-[1.06]">
-            <motion.span
-              className="block"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-            >
-              Satu Desa,
-            </motion.span>
-            <motion.span
-              className="block text-emerald-300"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-            >
-              Ribuan Cerita.
-            </motion.span>
-          </h1>
+          <motion.h1
+            className="text-4xl font-bold tracking-tight text-emerald-300 sm:text-6xl lg:text-7xl lg:leading-[1.06]"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {villageName}
+          </motion.h1>
 
           <motion.p
             initial={{ opacity: 0, y: 12 }}
@@ -211,8 +219,7 @@ export function HeroSection({
             transition={{ duration: 0.48, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="text-base sm:text-xl leading-relaxed text-white/85 max-w-2xl"
           >
-            Jelajahi keindahan, potensi, budaya, dan kehidupan masyarakat
-            melalui satu portal digital desa.
+            {tagline}
           </motion.p>
 
           <motion.div
@@ -254,13 +261,17 @@ export function HeroSection({
               <ChevronDown className="h-4 w-4 text-emerald-300" />
               <span>Gulir untuk menjelajah</span>
             </a>
-            <span className="hidden md:inline text-white/40">|</span>
-            <span className="hidden md:inline text-white/90 font-medium truncate max-w-xs">
-              {current.title}
-            </span>
+            {(!videoUrl || prefersReduced) && (
+              <>
+                <span className="hidden md:inline text-white/40">|</span>
+                <span className="hidden md:inline text-white/90 font-medium truncate max-w-xs">
+                  {current.title}
+                </span>
+              </>
+            )}
           </div>
 
-          {totalSlides > 1 && (
+          {totalSlides > 1 && (!videoUrl || prefersReduced) && (
             <div
               className="flex items-center gap-2.5"
               onMouseEnter={() => setPaused(true)}
@@ -310,7 +321,7 @@ export function HeroSection({
         </div>
 
         {/* Bottom Progress Bar */}
-        {totalSlides > 1 && (
+        {totalSlides > 1 && (!videoUrl || prefersReduced) && (
           <div className="h-0.5 w-full bg-white/15">
             <div
               className="h-full bg-emerald-300 transition-all duration-500"

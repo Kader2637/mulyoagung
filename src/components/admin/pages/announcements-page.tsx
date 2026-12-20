@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatDate } from "@/lib/utils";
+import { Pagination, usePagination } from "@/components/ui/pagination";
+import { FormModal } from "@/components/admin/form-modal";
 
 interface AnnouncementRow {
   id: string;
@@ -28,6 +31,7 @@ const EMPTY_FORM = {
 
 export default function AdminPengumumanPage() {
   const [items, setItems] = useState<AnnouncementRow[]>([]);
+  const { page, pageCount, pageItems, setPage } = usePagination(items);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -112,22 +116,12 @@ export default function AdminPengumumanPage() {
       </div>
 
       {showForm && (
-        <form
-          onSubmit={handleSave}
-          className="rounded-2xl border border-[#E6ECE7] bg-white p-6 space-y-4"
+        <FormModal
+          open={showForm}
+          title={editingId ? "Edit Pengumuman" : "Pengumuman Baru"}
+          onClose={() => setShowForm(false)}
         >
-          <div className="flex items-center justify-between border-b border-[#E6ECE7] pb-3">
-            <h2 className="font-bold text-[#1B2921]">
-              {editingId ? "Edit Pengumuman" : "Pengumuman Baru"}
-            </h2>
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              className="text-[#7B887F] cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+        <form onSubmit={handleSave} className="space-y-4 p-5">
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-1 space-y-1.5">
@@ -207,15 +201,18 @@ export default function AdminPengumumanPage() {
             </Button>
           </div>
         </form>
+        </FormModal>
       )}
 
       {loading ? (
         <div className="rounded-2xl border border-[#E6ECE7] bg-white p-10 text-center text-sm text-[#7B887F]">
           Memuat pengumuman...
         </div>
+      ) : items.length === 0 ? (
+        <EmptyState title="Belum ada pengumuman" description="Pengumuman yang dibuat akan muncul di menu ini." />
       ) : (
         <div className="space-y-3">
-          {items.map((row) => (
+          {pageItems.map((row) => (
             <div
               key={row.id}
               className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[#E6ECE7] bg-white p-5"
@@ -272,6 +269,12 @@ export default function AdminPengumumanPage() {
               </div>
             </div>
           ))}
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            totalItems={items.length}
+            onPageChange={setPage}
+          />
         </div>
       )}
     </div>

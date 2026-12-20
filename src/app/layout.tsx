@@ -35,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
       "Pelayanan Publik Desa",
       "UMKM Desa",
       "Pengaduan Masyarakat",
-      "Aether Nusantara",
+      "KKN 15 UNMER",
     ],
   };
 }

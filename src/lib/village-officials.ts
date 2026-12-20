@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { contentUrlSchema } from "@/lib/validations";
 
-const officialSchema = z.object({
+export const villageOfficialSchema = z.object({
   name: z.string().min(2).max(120),
   position: z.string().min(2).max(120),
   description: z.string().min(5).max(3000),
@@ -12,7 +12,7 @@ const officialSchema = z.object({
   displayOrder: z.number().int().min(0).default(0),
 });
 
-export const villageOfficerTermSchema = z
+export const villageOfficerTermDetailsSchema = z
   .object({
     slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     periodLabel: z.string().min(3).max(120),
@@ -22,12 +22,7 @@ export const villageOfficerTermSchema = z
     isCurrent: z.boolean().default(false),
     isDemoData: z.boolean().default(true),
     displayOrder: z.number().int().min(0).default(0),
-    officials: z.array(officialSchema).min(1),
   })
-  .refine(
-    (term) => term.officials.filter((official) => official.isVillageHead).length === 1,
-    { message: "Setiap periode harus memiliki tepat satu kepala desa." }
-  )
   .refine(
     (term) =>
       term.startYear === null ||
@@ -36,4 +31,11 @@ export const villageOfficerTermSchema = z
       term.endYear === undefined ||
       term.endYear >= term.startYear,
     { message: "Tahun akhir tidak boleh lebih awal dari tahun mulai." }
+  );
+
+export const villageOfficerTermSchema = villageOfficerTermDetailsSchema
+  .extend({ officials: z.array(villageOfficialSchema).min(1) })
+  .refine(
+    (term) => term.officials.filter((official) => official.isVillageHead).length === 1,
+    { message: "Setiap periode harus memiliki tepat satu kepala desa." }
   );

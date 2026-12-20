@@ -7,14 +7,14 @@ const reviewSchema = z
   .object({
     userId: z.string().min(1),
     decision: z.enum(["APPROVE", "REJECT"]),
-    note: z.string().trim().max(1000).optional(),
+    note: z.string().trim().min(5, "Alasan penolakan minimal 5 karakter").max(1000).optional(),
   })
   .superRefine((value, context) => {
-    if (value.decision === "REJECT" && !value.note?.trim()) {
+    if (value.decision === "REJECT" && (value.note?.trim().length || 0) < 5) {
       context.addIssue({
         code: "custom",
         path: ["note"],
-        message: "Catatan penolakan wajib diisi",
+        message: "Alasan penolakan minimal 5 karakter",
       });
     }
   });

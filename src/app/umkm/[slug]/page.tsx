@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SafeImage } from "@/components/ui/safe-image";
+import { EmptyState } from "@/components/ui/empty-state";
 import { VillageMapClient } from "@/components/map/village-map-client";
 import { formatWhatsAppLink } from "@/lib/utils";
 import { ArrowLeft, MapPin, Package, Phone, Tag, User } from "lucide-react";
@@ -111,8 +112,7 @@ export default async function UmkmDetailPage({
           </div>
         </div>
 
-        {umkm.catalogItems.length > 0 && (
-          <section className="mt-12">
+        <section className="mt-12">
             <div className="mb-5">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B45]">
                 Katalog
@@ -121,7 +121,9 @@ export default async function UmkmDetailPage({
                 Produk tersedia
               </h2>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {umkm.catalogItems.length === 0 ? (
+              <EmptyState title="Belum ada produk di katalog" description="Produk usaha ini akan tampil setelah ditambahkan." />
+            ) : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {umkm.catalogItems.map((product) => (
                 <article
                   key={product.id}
@@ -150,9 +152,8 @@ export default async function UmkmDetailPage({
                   </div>
                 </article>
               ))}
-            </div>
-          </section>
-        )}
+            </div>}
+        </section>
 
         {umkm.latitude && umkm.longitude && (
           <div className="mt-10 space-y-3">

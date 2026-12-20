@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { SafeImage } from "@/components/ui/safe-image";
+import { Pagination, usePagination } from "@/components/ui/pagination";
 
 interface HistoryEntry {
   id: string;
@@ -70,8 +71,9 @@ export function HistoryExplorer({
       );
   }, [categories, search, selectedCategory]);
 
-  const leadStory = stories[0];
-  const remainingStories = stories.slice(1);
+  const pagination = usePagination(stories);
+  const leadStory = pagination.pageItems[0];
+  const remainingStories = pagination.pageItems.slice(1);
 
   return (
     <div className="space-y-8">
@@ -168,6 +170,12 @@ export function HistoryExplorer({
               )}
             </div>
           )}
+          <Pagination
+            page={pagination.page}
+            pageCount={pagination.pageCount}
+            totalItems={stories.length}
+            onPageChange={pagination.setPage}
+          />
         </section>
 
         <aside className="space-y-5 lg:sticky lg:top-24 lg:col-span-4">

@@ -1,26 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, Loader2, MapPin, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  Loader2,
+  Plus,
+  Search,
+  Trash2,
+  Users,
+  UsersRound,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { FormModal } from "@/components/admin/form-modal";
+import { SafeImage } from "@/components/ui/safe-image";
+import { Pagination, usePagination } from "@/components/ui/pagination";
 
 interface HamletRow {
   id: string;
   name: string;
   slug: string;
   description: string;
+  coverImageUrl: string | null;
   isPublished: boolean;
+  isDemoData: boolean;
   population: number;
   householdCount: number;
   _count: { statistics: number; gallery: number; news: number; potentials: number; agendas: number };
 }
 
 const EMPTY_FORM = { name: "", description: "", isPublished: false };
+type PublicationFilter = "all" | "published" | "draft";
+type DataFilter = "all" | "verified" | "demo";
 
 export default function AdminHamletsPage({
   basePath,
@@ -32,6 +46,10 @@ export default function AdminHamletsPage({
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [publicationFilter, setPublicationFilter] =
+    useState<PublicationFilter>("all");
+  const [dataFilter, setDataFilter] = useState<DataFilter>("all");
 
   async function loadHamlets() {
     const response = await fetch("/api/admin/dusun");
@@ -56,6 +74,28 @@ export default function AdminHamletsPage({
       });
     return () => { cancelled = true; };
   }, []);
+
+  const filteredHamlets = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase("id-ID");
+    return hamlets.filter((hamlet) => {
+      const matchesSearch =
+        !query ||
+        [hamlet.name, hamlet.slug, hamlet.description]
+          .join(" ")
+          .toLocaleLowerCase("id-ID")
+          .includes(query);
+      const matchesPublication =
+        publicationFilter === "all" ||
+        (publicationFilter === "published" && hamlet.isPublished) ||
+        (publicationFilter === "draft" && !hamlet.isPublished);
+      const matchesData =
+        dataFilter === "all" ||
+        (dataFilter === "demo" && hamlet.isDemoData) ||
+        (dataFilter === "verified" && !hamlet.isDemoData);
+      return matchesSearch && matchesPublication && matchesData;
+    });
+  }, [hamlets, search, publicationFilter, dataFilter]);
+  const { page, pageCount, pageItems, setPage } = usePagination(filteredHamlets);
 
   async function handleCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -134,36 +174,167 @@ export default function AdminHamletsPage({
       ) : hamlets.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#C9D8CE] bg-white p-10 text-center text-sm text-[#7B887F]">Belum ada data dusun.</div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {hamlets.map((hamlet) => (
-            <article key={hamlet.id} className="rounded-2xl border border-[#E6ECE7] bg-white p-5 shadow-sm">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-[#176B45]" />
-                    <h2 className="font-bold text-[#1B2921]">{hamlet.name}</h2>
-                    <Badge className={hamlet.isPublished ? "" : "bg-slate-100 text-slate-600"}>
-                      {hamlet.isPublished ? "Publik" : "Draft"}
-                    </Badge>
+        <>
+          <section className="space-y-4 rounded-2xl border border-[#E6ECE7] bg-white p-4 sm:p-5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B887F]" />
+              <Input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Cari nama, slug, atau deskripsi dusun..."
+                aria-label="Cari dusun"
+                className="pl-9"
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1.5 text-xs font-semibold text-[#58665D]">
+                Status publikasi
+                <select
+                  value={publicationFilter}
+                  onChange={(event) =>
+                    setPublicationFilter(event.target.value as PublicationFilter)
+                  }
+                  className="flex h-10 w-full rounded-xl border border-[#E6ECE7] bg-white px-3 text-sm font-normal text-[#1B2921]"
+                >
+                  <option value="all">Semua status</option>
+                  <option value="published">Publik</option>
+                  <option value="draft">Draft</option>
+                </select>
+              </label>
+              <label className="space-y-1.5 text-xs font-semibold text-[#58665D]">
+                Jenis data
+                <select
+                  value={dataFilter}
+                  onChange={(event) =>
+                    setDataFilter(event.target.value as DataFilter)
+                  }
+                  className="flex h-10 w-full rounded-xl border border-[#E6ECE7] bg-white px-3 text-sm font-normal text-[#1B2921]"
+                >
+                  <option value="all">Semua data</option>
+                  <option value="verified">Data terverifikasi</option>
+                  <option value="demo">Data simulasi</option>
+                </select>
+              </label>
+            </div>
+            <p className="text-xs text-[#7B887F]" aria-live="polite">
+              Menampilkan {filteredHamlets.length} dari {hamlets.length} dusun
+            </p>
+          </section>
+
+          {filteredHamlets.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#C9D8CE] bg-white p-10 text-center">
+              <Search className="mx-auto h-6 w-6 text-[#7B887F]" />
+              <p className="mt-2 text-sm font-semibold text-[#34463A]">
+                Tidak ada dusun yang cocok
+              </p>
+              <p className="mt-1 text-xs text-[#7B887F]">
+                Ubah kata pencarian atau filter yang dipilih.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-5 md:grid-cols-2">
+              {pageItems.map((hamlet) => (
+                <article
+                  key={hamlet.id}
+                  className="group overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#176B45]/35 hover:shadow-md"
+                >
+                  <div className="relative aspect-[16/8] overflow-hidden bg-[#EAF5EF]">
+                    <SafeImage
+                      src={hamlet.coverImageUrl || "/images/hero-profil.jpg"}
+                      alt={`Foto ${hamlet.name}`}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      fallbackLabel={hamlet.name}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B1E14]/60 via-transparent to-black/5" />
+                    <div className="absolute left-4 top-4 flex flex-wrap gap-2">
+                      <Badge
+                        className={
+                          hamlet.isPublished
+                            ? "border border-white/30 bg-white/95 text-[#176B45]"
+                            : "border border-white/30 bg-slate-100/95 text-slate-700"
+                        }
+                      >
+                        {hamlet.isPublished ? "Publik" : "Draft"}
+                      </Badge>
+                      {hamlet.isDemoData && (
+                        <Badge className="border border-white/30 bg-amber-100/95 text-amber-900">
+                          Data simulasi
+                        </Badge>
+                      )}
+                    </div>
+                    <h2 className="absolute inset-x-4 bottom-4 text-xl font-bold text-white drop-shadow">
+                      {hamlet.name}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(hamlet)}
+                      aria-label={`Hapus ${hamlet.name}`}
+                      className="absolute right-3 top-3 rounded-lg bg-white/95 p-2 text-red-600 shadow-sm transition-colors hover:bg-red-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
-                  <p className="mt-2 line-clamp-2 text-sm text-[#7B887F]">{hamlet.description}</p>
-                </div>
-                <button type="button" onClick={() => handleDelete(hamlet)} aria-label={`Hapus ${hamlet.name}`} className="rounded-lg p-2 text-red-600 hover:bg-red-50">
-                  <Trash2 className="h-4 w-4" />
-                </button>
+
+                  <div className="space-y-4 p-5">
+                    <p className="line-clamp-2 min-h-10 text-sm leading-relaxed text-[#58665D]">
+                      {hamlet.description}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <div className="rounded-xl bg-[#F5F8F5] p-3">
+                        <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-[#7B887F]">
+                          <Users className="h-3 w-3 text-[#176B45]" /> Penduduk
+                        </p>
+                        <p className="mt-1 text-sm font-bold text-[#1B2921]">
+                          {hamlet.population.toLocaleString("id-ID")}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-[#F5F8F5] p-3">
+                        <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-[#7B887F]">
+                          <UsersRound className="h-3 w-3 text-[#176B45]" /> KK
+                        </p>
+                        <p className="mt-1 text-sm font-bold text-[#1B2921]">
+                          {hamlet.householdCount.toLocaleString("id-ID")}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-[#F5F8F5] p-3">
+                        <p className="text-[10px] uppercase tracking-wide text-[#7B887F]">
+                          Galeri
+                        </p>
+                        <p className="mt-1 text-sm font-bold text-[#1B2921]">
+                          {hamlet._count.gallery}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-[#F5F8F5] p-3">
+                        <p className="text-[10px] uppercase tracking-wide text-[#7B887F]">
+                          Konten
+                        </p>
+                        <p className="mt-1 text-sm font-bold text-[#1B2921]">
+                          {hamlet._count.news +
+                            hamlet._count.potentials +
+                            hamlet._count.agendas}
+                        </p>
+                      </div>
+                    </div>
+                    <Link
+                      href={`${basePath}/dusun/${hamlet.id}`}
+                      className="inline-flex items-center gap-2 border-t border-[#EDF1EE] pt-3 text-sm font-semibold text-[#176B45] hover:underline"
+                    >
+                      Detail & Kelola Dusun <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+                </article>
+              ))}
+              <div className="col-span-full">
+                <Pagination
+                  page={page}
+                  pageCount={pageCount}
+                  totalItems={filteredHamlets.length}
+                  onPageChange={setPage}
+                />
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-[#58665D] sm:grid-cols-4">
-                <span>Penduduk: {hamlet.population.toLocaleString("id-ID")}</span>
-                <span>KK: {hamlet.householdCount.toLocaleString("id-ID")}</span>
-                <span>Galeri: {hamlet._count.gallery}</span>
-                <span>Konten: {hamlet._count.news + hamlet._count.potentials + hamlet._count.agendas}</span>
-              </div>
-              <Link href={`${basePath}/dusun/${hamlet.id}`} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#176B45] hover:underline">
-                Detail & Kelola Dusun <ArrowRight className="h-4 w-4" />
-              </Link>
-            </article>
-          ))}
-        </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

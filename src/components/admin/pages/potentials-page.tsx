@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination, usePagination } from "@/components/ui/pagination";
+import { FormModal } from "@/components/admin/form-modal";
 
 interface PotentialRow {
   id: string;
@@ -28,6 +31,7 @@ const EMPTY_FORM = {
 
 export default function AdminPotensiPage() {
   const [items, setItems] = useState<PotentialRow[]>([]);
+  const { page, pageCount, pageItems, setPage } = usePagination(items);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -113,22 +117,12 @@ export default function AdminPotensiPage() {
       </div>
 
       {showForm && (
-        <form
-          onSubmit={handleSave}
-          className="rounded-2xl border border-[#E6ECE7] bg-white p-6 space-y-4"
+        <FormModal
+          open={showForm}
+          title={editingId ? "Edit Potensi Desa" : "Tambah Potensi Desa"}
+          onClose={() => setShowForm(false)}
         >
-          <div className="flex items-center justify-between border-b border-[#E6ECE7] pb-3">
-            <h2 className="font-bold text-[#1B2921]">
-              {editingId ? "Edit Potensi Desa" : "Tambah Potensi Desa"}
-            </h2>
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              className="text-[#7B887F] cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+        <form onSubmit={handleSave} className="space-y-4 p-5">
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
@@ -198,15 +192,18 @@ export default function AdminPotensiPage() {
             </Button>
           </div>
         </form>
+        </FormModal>
       )}
 
       {loading ? (
         <div className="rounded-2xl border border-[#E6ECE7] bg-white p-10 text-center text-sm text-[#7B887F]">
           Memuat potensi desa...
         </div>
+      ) : items.length === 0 ? (
+        <EmptyState title="Belum ada data potensi" description="Tambahkan potensi desa untuk mulai mengisi halaman ini." />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {items.map((row) => (
+          {pageItems.map((row) => (
             <div
               key={row.id}
               className="flex flex-col justify-between rounded-2xl border border-[#E6ECE7] bg-white p-5 space-y-3"
@@ -248,6 +245,14 @@ export default function AdminPotensiPage() {
               </div>
             </div>
           ))}
+          <div className="col-span-full">
+            <Pagination
+              page={page}
+              pageCount={pageCount}
+              totalItems={items.length}
+              onPageChange={setPage}
+            />
+          </div>
         </div>
       )}
     </div>

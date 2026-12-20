@@ -26,6 +26,7 @@ import {
   X,
   Shield,
   Landmark,
+  Users,
 } from "lucide-react";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { Badge } from "@/components/ui/badge";
@@ -69,6 +70,7 @@ const ADMIN_GROUPS = [
       { label: "Statistik", href: "statistik", icon: BarChart3, feature: "statistics" },
       { label: "Persetujuan Akun", href: "pendaftaran", icon: ClipboardCheck, superadminOnly: true },
       { label: "Pengaturan", href: "pengaturan", icon: Settings, feature: "settings" },
+      { label: "Manajemen Pengguna", href: "pengguna", icon: Users, feature: "settings" },
       { label: "Akses Fitur", href: "akses-fitur", icon: Shield, superadminOnly: true },
     ],
   },
@@ -274,7 +276,7 @@ export function AdminShell({
           </div>
 
           <div className="flex items-center gap-3 text-xs text-[#7B887F]">
-            <span className="hidden sm:inline">Developed by Aether Nusantara</span>
+            <span className="hidden sm:inline">KKN 15 UNMER</span>
           </div>
         </header>
 

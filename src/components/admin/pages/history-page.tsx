@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { SafeImage } from "@/components/ui/safe-image";
+import { Pagination, usePagination } from "@/components/ui/pagination";
 
 interface HistoryCategory {
   id: string;
@@ -63,12 +64,15 @@ function makeSlug(value: string) {
 export default function AdminHistoryPage() {
   const [categories, setCategories] = useState<HistoryCategory[]>([]);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const categoriesPagination = usePagination(categories);
+  const entriesPagination = usePagination(entries);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
   const [entryFormOpen, setEntryFormOpen] = useState(false);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [entryStep, setEntryStep] = useState(1);
   const [categoryForm, setCategoryForm] = useState(EMPTY_CATEGORY);
   const [entryForm, setEntryForm] = useState(EMPTY_ENTRY);
 
@@ -127,6 +131,14 @@ export default function AdminHistoryPage() {
 
   async function saveEntry(event: React.FormEvent) {
     event.preventDefault();
+    if (entryStep === 1) {
+      if (!entryForm.categoryId || entryForm.title.trim().length < 2 || !entryForm.slug.trim()) {
+        toast.error("Lengkapi kategori, judul, dan slug cerita.");
+        return;
+      }
+      setEntryStep(2);
+      return;
+    }
     setSaving(true);
     try {
       const response = await fetch(
@@ -180,6 +192,7 @@ export default function AdminHistoryPage() {
 
   function editEntry(entry: HistoryEntry) {
     setEditingEntryId(entry.id);
+    setEntryStep(1);
     setEntryForm({
       categoryId: entry.categoryId,
       title: entry.title,
@@ -307,7 +320,7 @@ export default function AdminHistoryPage() {
           </p>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
-            {categories.map((category) => (
+            {categoriesPagination.pageItems.map((category) => (
               <div key={category.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#E6ECE7] bg-white p-4">
                 <div>
                   <div className="flex items-center gap-2">
@@ -336,6 +349,14 @@ export default function AdminHistoryPage() {
                 </div>
               </div>
             ))}
+            <div className="col-span-full">
+              <Pagination
+                page={categoriesPagination.page}
+                pageCount={categoriesPagination.pageCount}
+                totalItems={categories.length}
+                onPageChange={categoriesPagination.setPage}
+              />
+            </div>
           </div>
         )}
       </section>
@@ -350,6 +371,7 @@ export default function AdminHistoryPage() {
             disabled={categories.length === 0}
             onClick={() => {
               setEditingEntryId(null);
+              setEntryStep(1);
               setEntryForm({ ...EMPTY_ENTRY, categoryId: categories[0]?.id || "" });
               setEntryFormOpen(true);
             }}
@@ -361,11 +383,12 @@ export default function AdminHistoryPage() {
         {entryFormOpen && (
           <form onSubmit={saveEntry} className="space-y-4 rounded-2xl border border-[#E6ECE7] bg-white p-5">
             <div className="flex items-center justify-between border-b border-[#E6ECE7] pb-3">
-              <h3 className="font-bold">{editingEntryId ? "Edit Cerita" : "Cerita Baru"}</h3>
+              <h3 className="font-bold">{editingEntryId ? "Edit Cerita" : "Cerita Baru"} · Langkah {entryStep} dari 2</h3>
               <button type="button" onClick={() => setEntryFormOpen(false)} aria-label="Tutup form">
                 <X className="h-5 w-5" />
               </button>
             </div>
+            {entryStep === 1 && (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Kategori</Label>
@@ -411,6 +434,9 @@ export default function AdminHistoryPage() {
                 />
               </div>
             </div>
+            )}
+            {entryStep === 2 && (
+            <>
             <div className="space-y-1.5">
               <Label>Deskripsi</Label>
               <Textarea
@@ -449,28 +475,38 @@ export default function AdminHistoryPage() {
                 />
               </div>
             </div>
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={entryForm.isPublished}
+                  onChange={(event) => setEntryForm({ ...entryForm, isPublished: event.target.checked })}
+                />
+                Tampilkan publik
+              </label>
+              <label className="flex items-center gap-2 text-sm text-amber-800">
+                <input
+                  type="checkbox"
+                  checked={entryForm.isDemoData}
+                  onChange={(event) => setEntryForm({ ...entryForm, isDemoData: event.target.checked })}
+                />
+                Tandai sebagai data demo
+              </label>
+            </div>
+            </>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap gap-4">
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={entryForm.isPublished}
-                    onChange={(event) => setEntryForm({ ...entryForm, isPublished: event.target.checked })}
-                  />
-                  Tampilkan publik
-                </label>
-                <label className="flex items-center gap-2 text-sm text-amber-800">
-                  <input
-                    type="checkbox"
-                    checked={entryForm.isDemoData}
-                    onChange={(event) => setEntryForm({ ...entryForm, isDemoData: event.target.checked })}
-                  />
-                  Tandai sebagai data demo
-                </label>
+              <div className="flex gap-2">
+                {entryStep === 2 && (
+                  <Button type="button" variant="outline" onClick={() => setEntryStep(1)}>
+                    Sebelumnya
+                  </Button>
+                )}
+                <Button type="submit" disabled={saving}>
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {entryStep === 1 ? "Berikutnya" : "Simpan Cerita"}
+                </Button>
               </div>
-              <Button type="submit" disabled={saving}>
-                {saving && <Loader2 className="h-4 w-4 animate-spin" />} Simpan Cerita
-              </Button>
             </div>
           </form>
         )}
@@ -481,7 +517,7 @@ export default function AdminHistoryPage() {
           </p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
-            {entries.map((entry) => (
+            {entriesPagination.pageItems.map((entry) => (
               <article key={entry.id} className="overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white">
                 {entry.imageUrl && <SafeImage src={entry.imageUrl} alt={entry.title} className="h-44 w-full" />}
                 <div className="space-y-3 p-4">
@@ -544,6 +580,14 @@ export default function AdminHistoryPage() {
                 </div>
               </article>
             ))}
+            <div className="col-span-full">
+              <Pagination
+                page={entriesPagination.page}
+                pageCount={entriesPagination.pageCount}
+                totalItems={entries.length}
+                onPageChange={entriesPagination.setPage}
+              />
+            </div>
           </div>
         )}
       </section>

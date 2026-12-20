@@ -31,6 +31,7 @@ export async function GET(request: Request) {
           id: true,
           status: true,
           note: true,
+          photoUrl: true,
           createdAt: true,
           updatedBy: { select: { name: true } },
         },

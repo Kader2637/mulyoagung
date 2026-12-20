@@ -6,6 +6,7 @@ import { ArrowRight, Compass, MapPin, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { SafeImage } from "@/components/ui/safe-image";
+import { Pagination, usePagination } from "@/components/ui/pagination";
 
 interface PotentialItem {
   id: string;
@@ -44,8 +45,9 @@ export function PotentialsExplorer({
     });
   }, [potentials, search, selectedCat]);
 
-  const lead = filtered[0];
-  const rest = filtered.slice(1);
+  const pagination = usePagination(filtered);
+  const lead = pagination.pageItems[0];
+  const rest = pagination.pageItems.slice(1);
 
   return (
     <div className="space-y-8">
@@ -176,6 +178,12 @@ export function PotentialsExplorer({
               ))}
             </div>
           )}
+          <Pagination
+            page={pagination.page}
+            pageCount={pagination.pageCount}
+            totalItems={filtered.length}
+            onPageChange={pagination.setPage}
+          />
         </div>
       )}
     </div>

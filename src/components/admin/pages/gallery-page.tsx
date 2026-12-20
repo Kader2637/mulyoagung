@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Plus, Trash2, X } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { SafeImage } from "@/components/ui/safe-image";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination, usePagination } from "@/components/ui/pagination";
+import { FormModal } from "@/components/admin/form-modal";
 
 interface GalleryRow {
   id: string;
@@ -19,6 +22,7 @@ interface GalleryRow {
 
 export default function AdminGaleriPage() {
   const [items, setItems] = useState<GalleryRow[]>([]);
+  const { page, pageCount, pageItems, setPage } = usePagination(items);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -90,20 +94,8 @@ export default function AdminGaleriPage() {
       </div>
 
       {showForm && (
-        <form
-          onSubmit={handleCreate}
-          className="rounded-2xl border border-[#E6ECE7] bg-white p-6 space-y-4"
-        >
-          <div className="flex items-center justify-between border-b border-[#E6ECE7] pb-3">
-            <h2 className="font-bold text-[#1B2921]">Unggah Foto Galeri</h2>
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              className="text-[#7B887F] cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+        <FormModal open={showForm} title="Unggah Foto Galeri" onClose={() => setShowForm(false)}>
+        <form onSubmit={handleCreate} className="space-y-4 p-5">
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -156,13 +148,16 @@ export default function AdminGaleriPage() {
             </Button>
           </div>
         </form>
+        </FormModal>
       )}
 
       {loading ? (
         <p className="text-sm text-[#7B887F]">Memuat galeri...</p>
+      ) : items.length === 0 ? (
+        <EmptyState title="Galeri masih kosong" description="Foto yang ditambahkan dan diterbitkan akan tampil di sini." />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
+          {pageItems.map((item) => (
             <div
               key={item.id}
               className="overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white"
@@ -187,6 +182,14 @@ export default function AdminGaleriPage() {
               </div>
             </div>
           ))}
+          <div className="col-span-full">
+            <Pagination
+              page={page}
+              pageCount={pageCount}
+              totalItems={items.length}
+              onPageChange={setPage}
+            />
+          </div>
         </div>
       )}
     </div>

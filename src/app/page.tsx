@@ -25,6 +25,7 @@ import { VillageTimeline } from "@/components/home/village-timeline";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SafeImage } from "@/components/ui/safe-image";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   AnimatedCounter,
   Reveal,
@@ -190,9 +191,11 @@ export default async function HomePage() {
         {/* 4. Hero Section — Immersive Slideshow */}
         <HeroSection
           villageName={profile?.villageName ?? "Desa Mulyo Agung"}
+          tagline={profile?.tagline || "Satu Desa, Ribuan Cerita."}
           district={profile?.district ?? "Kecamatan Cibiru"}
           regency={profile?.regency ?? "Kabupaten Bandung"}
           slides={heroSlides}
+          videoUrl={profile?.heroVideoUrl ?? null}
         />
 
         {/* 5. Featured Village Carousel */}
@@ -314,21 +317,25 @@ export default async function HomePage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-8 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[#E6ECE7]">
-                {statistics.map((stat) => (
-                  <div key={stat.id} className="pt-4 lg:pt-0 lg:pl-8 first:pl-0">
-                    <p className="text-3xl sm:text-5xl font-bold tracking-tight text-[#176B45]">
-                      <AnimatedCounter value={stat.value} />
-                    </p>
-                    <p className="mt-2 text-sm font-semibold text-[#1B2921]">
-                      {stat.label}
-                    </p>
-                    {stat.unit && (
-                      <p className="text-xs text-[#7B887F]">{stat.unit}</p>
-                    )}
-                  </div>
-                ))}
-              </div>
+              {statistics.length === 0 ? (
+                <EmptyState title="Statistik belum tersedia" description="Data statistik desa akan tampil setelah dilengkapi." />
+              ) : (
+                <div className="grid grid-cols-2 gap-8 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[#E6ECE7]">
+                  {statistics.map((stat) => (
+                    <div key={stat.id} className="pt-4 lg:pt-0 lg:pl-8 first:pl-0">
+                      <p className="text-3xl sm:text-5xl font-bold tracking-tight text-[#176B45]">
+                        <AnimatedCounter value={stat.value} />
+                      </p>
+                      <p className="mt-2 text-sm font-semibold text-[#1B2921]">
+                        {stat.label}
+                      </p>
+                      {stat.unit && (
+                        <p className="text-xs text-[#7B887F]">{stat.unit}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </Reveal>
           </div>
         </section>
@@ -362,6 +369,13 @@ export default async function HomePage() {
           </Reveal>
 
           <Reveal variant="fade-in" delay={0.08}>
+            {locations.length === 0 && boundaries.length === 0 && (
+              <EmptyState
+                title="Data peta belum tersedia"
+                description="Lokasi fasilitas dan batas wilayah akan tampil setelah ditambahkan."
+                className="mb-4"
+              />
+            )}
             <VillageMapClient
               locations={locations}
               boundaries={boundaries}
@@ -399,6 +413,9 @@ export default async function HomePage() {
               </div>
             </Reveal>
 
+            {potentials.length === 0 ? (
+              <EmptyState title="Belum ada potensi desa" description="Informasi potensi akan tampil setelah ditambahkan." />
+            ) : (
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
               {featuredPotential && (
                 <Reveal variant="slide-left" className="lg:col-span-6">
@@ -432,25 +449,37 @@ export default async function HomePage() {
                   <Reveal key={p.id} variant="fade-up">
                     <Link
                       href={`/potensi/${p.slug}`}
-                      className="block h-full rounded-2xl border border-[#E6ECE7] bg-[#F8FAF7] p-5 space-y-2 transition-colors hover:bg-white hover:border-[#176B45]/35"
+                      className="group block h-full overflow-hidden rounded-2xl border border-[#E6ECE7] bg-[#F8FAF7] transition-colors hover:bg-white hover:border-[#176B45]/35"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#176B45]">
-                          {p.category}
-                        </span>
-                        <Compass className="h-4 w-4 text-[#20A36A]" />
+                      {p.imageUrl && (
+                        <div className="aspect-[16/10] overflow-hidden bg-[#EAF5EF]">
+                          <SafeImage
+                            src={p.imageUrl}
+                            alt={p.title}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                        </div>
+                      )}
+                      <div className="space-y-2 p-5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#176B45]">
+                            {p.category}
+                          </span>
+                          <Compass className="h-4 w-4 text-[#20A36A]" />
+                        </div>
+                        <h3 className="text-base font-bold text-[#1B2921]">
+                          {p.title}
+                        </h3>
+                        <p className="text-xs leading-relaxed text-[#7B887F]">
+                          {p.summary}
+                        </p>
                       </div>
-                      <h3 className="text-base font-bold text-[#1B2921]">
-                        {p.title}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-[#7B887F]">
-                        {p.summary}
-                      </p>
                     </Link>
                   </Reveal>
                 ))}
               </div>
             </div>
+            )}
           </div>
         </section>
 
@@ -476,7 +505,13 @@ export default async function HomePage() {
           </Reveal>
 
           <StaggerGrid className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {umkms.map((item) => (
+            {umkms.length === 0 ? (
+              <EmptyState
+                title="Belum ada UMKM terdaftar"
+                description="Usaha warga akan muncul setelah data ditambahkan."
+                className="sm:col-span-2 lg:col-span-4"
+              />
+            ) : umkms.map((item) => (
               <StaggerItem key={item.id}>
                 <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white transition-all duration-200 hover:-translate-y-1 hover:border-[#176B45]/40 hover:shadow-md">
                   <Link
@@ -581,6 +616,9 @@ export default async function HomePage() {
 
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
               <div className="lg:col-span-8 space-y-6">
+                {news.length === 0 && (
+                  <EmptyState title="Belum ada berita" description="Berita desa akan ditampilkan setelah diterbitkan." />
+                )}
                 {featuredNews && (
                   <Reveal variant="fade-up">
                     <Link
@@ -621,6 +659,14 @@ export default async function HomePage() {
                         href={`/berita/${item.slug}`}
                         className="group flex items-center justify-between gap-4 p-4 transition-colors hover:bg-[#F8FAF7]"
                       >
+                        {item.imageUrl && (
+                          <SafeImage
+                            src={item.imageUrl}
+                            alt={item.title}
+                            className="h-16 w-20 shrink-0 rounded-lg object-cover sm:h-20 sm:w-28"
+                            fallbackLabel={item.category}
+                          />
+                        )}
                         <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-2 text-xs text-[#7B887F]">
                             <span className="font-semibold text-[#176B45]">
@@ -649,7 +695,11 @@ export default async function HomePage() {
                       Pengumuman Resmi
                     </h3>
                   </div>
-                  {announcements.map((ann) => (
+                  {announcements.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-[#C9D8CE] bg-white p-4 text-xs text-[#7B887F]">
+                      Belum ada pengumuman yang diterbitkan.
+                    </p>
+                  ) : announcements.map((ann) => (
                     <div
                       key={ann.id}
                       className="rounded-xl border border-[#E6ECE7] bg-white p-3.5 space-y-1"
@@ -678,15 +728,18 @@ export default async function HomePage() {
                   ))}
                 </div>
 
-                {agendas.length > 0 && (
-                  <div className="rounded-2xl border border-[#E6ECE7] bg-[#F8FAF7] p-5 space-y-3">
+                <div className="rounded-2xl border border-[#E6ECE7] bg-[#F8FAF7] p-5 space-y-3">
                     <div className="flex items-center gap-2">
                       <CalendarDays className="h-4 w-4 text-[#176B45]" />
                       <h3 className="text-sm font-bold text-[#1B2921]">
                         Agenda Kegiatan Desa
                       </h3>
                     </div>
-                    {agendas.map((ag) => (
+                    {agendas.length === 0 ? (
+                      <p className="rounded-xl border border-dashed border-[#C9D8CE] bg-white p-4 text-xs text-[#7B887F]">
+                        Belum ada agenda kegiatan yang diterbitkan.
+                      </p>
+                    ) : agendas.map((ag) => (
                       <div
                         key={ag.id}
                         className="rounded-xl border border-[#E6ECE7] bg-white p-3.5 space-y-1"
@@ -707,8 +760,7 @@ export default async function HomePage() {
                         </p>
                       </div>
                     ))}
-                  </div>
-                )}
+                </div>
               </div>
             </div>
           </div>
@@ -734,6 +786,11 @@ export default async function HomePage() {
                 <VillageTimeline items={timeline} />
               </div>
             </div>
+          </section>
+        )}
+        {timeline.length === 0 && (
+          <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+            <EmptyState title="Belum ada cerita desa" description="Timeline sejarah akan tampil setelah datanya ditambahkan." />
           </section>
         )}
 
@@ -794,6 +851,11 @@ export default async function HomePage() {
             </div>
           </section>
         )}
+        {historyEntries.length === 0 && (
+          <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+            <EmptyState title="Arsip sejarah masih kosong" description="Cerita dan dokumentasi sejarah akan tampil setelah diterbitkan." />
+          </section>
+        )}
 
         {/* 14. Village Gallery */}
         {gallery.length > 0 && (
@@ -819,6 +881,11 @@ export default async function HomePage() {
               </Reveal>
               <VillageGallery items={gallery} />
             </div>
+          </section>
+        )}
+        {gallery.length === 0 && (
+          <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+            <EmptyState title="Galeri belum tersedia" description="Foto dan dokumentasi desa akan tampil setelah ditambahkan." />
           </section>
         )}
 

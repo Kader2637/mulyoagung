@@ -73,6 +73,12 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
         return;
       }
       setRegistrationMessage("");
+      if (data.user.mustChangePassword) {
+        toast.info("Silakan ganti kata sandi awal sebelum melanjutkan.");
+        router.push("/ubah-password");
+        router.refresh();
+        return;
+      }
       toast.success(`Selamat datang, ${data.user.name}`);
       const destinations: Record<string, string> = {
         SUPERADMIN: "/superadmin",

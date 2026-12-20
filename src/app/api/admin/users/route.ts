@@ -34,6 +34,8 @@ export async function GET() {
       email: true,
       phone: true,
       isActive: true,
+      mustChangePassword: true,
+      registrationStatus: true,
       createdAt: true,
       role: { select: { code: true, name: true } },
     },

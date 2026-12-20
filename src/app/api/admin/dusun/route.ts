@@ -40,6 +40,7 @@ export async function POST(request: Request) {
       ...parsed.data,
       slug,
       coverImageUrl: parsed.data.coverImageUrl || null,
+      websiteUrl: parsed.data.websiteUrl || null,
       headName: parsed.data.headName || null,
       address: parsed.data.address || null,
       location: parsed.data.location || null,

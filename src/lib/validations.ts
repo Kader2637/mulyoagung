@@ -96,6 +96,15 @@ export const complaintCreateSchema = z.object({
 export const complaintUpdateStatusSchema = z.object({
   status: z.enum(["MENUNGGU", "DIPROSES", "SELESAI", "DITOLAK"]),
   note: z.string().min(3, "Catatan tindak lanjut wajib diisi").max(1000),
+  photoUrl: z.string().max(2048).optional().nullable(),
+}).superRefine((value, context) => {
+  if (value.status === "DITOLAK" && value.note.trim().length < 5) {
+    context.addIssue({
+      code: "custom",
+      path: ["note"],
+      message: "Alasan penolakan minimal 5 karakter",
+    });
+  }
 });
 
 export const newsSchema = z.object({
@@ -153,6 +162,7 @@ export const hamletSchema = z.object({
   name: z.string().trim().min(2, "Nama dusun minimal 2 karakter").max(120),
   description: z.string().trim().min(10, "Deskripsi minimal 10 karakter").max(10000),
   coverImageUrl: contentUrlSchema,
+  websiteUrl: contentUrlSchema,
   headName: z.string().trim().max(120).optional().nullable(),
   address: z.string().trim().max(255).optional().nullable(),
   location: z.string().trim().max(255).optional().nullable(),
@@ -192,6 +202,7 @@ export const hamletAgendaSchema = z.object({
   title: z.string().trim().min(3).max(180),
   category: z.string().trim().min(2).max(80),
   description: z.string().trim().min(5).max(10000),
+  imageUrl: contentUrlSchema,
   location: z.string().trim().min(2).max(255),
   eventDate: z
     .string()

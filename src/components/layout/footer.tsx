@@ -140,7 +140,7 @@ export function Footer({
             <p className="font-medium text-emerald-100/80">
               Developed by{" "}
               <span className="text-emerald-300 font-semibold">
-                Aether Nusantara
+                KKN 15 UNMER
               </span>
             </p>
           </div>

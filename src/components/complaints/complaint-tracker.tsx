@@ -31,6 +31,7 @@ interface TrackedComplaint {
     id: string;
     status: string;
     note: string;
+    photoUrl: string | null;
     createdAt: string;
     updatedBy: { name: string } | null;
   }[];
@@ -251,6 +252,13 @@ export function ComplaintTracker({
                       )}
                     </div>
                     <p className="text-sm text-[#1B2921]">{upd.note}</p>
+                    {upd.photoUrl && (
+                      <SafeImage
+                        src={upd.photoUrl}
+                        alt="Foto bukti tindak lanjut"
+                        className="mt-2 h-40 w-full rounded-xl object-cover"
+                      />
+                    )}
                   </div>
                 );
               })}

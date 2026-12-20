@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { SafeImage } from "@/components/ui/safe-image";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Reveal } from "@/components/motion/primitives";
 import { ArrowLeft, ArrowRight, Compass, MapPin } from "lucide-react";
 
@@ -104,7 +105,9 @@ export default async function PotensiDetailPage({
               </Link>
             </div>
 
-            <div className="space-y-3">
+            {related.length === 0 ? (
+              <EmptyState title="Belum ada potensi terkait" description="Data potensi lainnya akan tampil setelah diterbitkan." />
+            ) : <div className="space-y-3">
               {related.map((item) => (
                 <Link
                   key={item.id}
@@ -124,7 +127,7 @@ export default async function PotensiDetailPage({
                   </div>
                 </Link>
               ))}
-            </div>
+            </div>}
           </div>
         </aside>
       </div>

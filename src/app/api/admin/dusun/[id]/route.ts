@@ -45,6 +45,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     data: {
       ...parsed.data,
       coverImageUrl: parsed.data.coverImageUrl || null,
+      websiteUrl: parsed.data.websiteUrl || null,
       headName: parsed.data.headName || null,
       address: parsed.data.address || null,
       location: parsed.data.location || null,

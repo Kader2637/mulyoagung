@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Building2,
   Check,
+  ChevronDown,
   Clock3,
   Loader2,
   MapPin,
@@ -17,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { formatDate } from "@/lib/utils";
+import { Pagination, usePagination } from "@/components/ui/pagination";
 
 interface Registration {
   id: string;
@@ -44,6 +46,8 @@ export default function AdminRegistrationsPage() {
   const [loadError, setLoadError] = useState("");
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [rejectionNotes, setRejectionNotes] = useState<Record<string, string>>({});
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const pagination = usePagination(registrations);
 
   async function fetchRegistrations(): Promise<Registration[]> {
     const response = await fetch("/api/admin/registrations");
@@ -220,9 +224,10 @@ export default function AdminRegistrationsPage() {
         </div>
       ) : (
         <section aria-label="Pendaftaran menunggu persetujuan" className="space-y-4">
-          {registrations.map((registration) => {
+          {pagination.pageItems.map((registration) => {
             const isUmkm = registration.role.code === "UMKM";
             const isReviewing = reviewingId === registration.id;
+            const isExpanded = expandedId === registration.id;
             return (
               <article
                 key={registration.id}
@@ -254,9 +259,20 @@ export default function AdminRegistrationsPage() {
                     <span className="text-xs text-[#87938B]">
                       Masuk {formatDate(registration.createdAt)}
                     </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setExpandedId(isExpanded ? null : registration.id)}
+                    >
+                      Detail
+                      <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                    </Button>
                   </div>
                 </div>
 
+                {isExpanded && (
+                  <>
                 <div className="grid gap-5 px-5 py-5 sm:px-7 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
                   <div className="grid content-start gap-3 sm:grid-cols-2">
                     <div className="rounded-xl bg-[#F7FAF7] p-3.5">
@@ -370,9 +386,17 @@ export default function AdminRegistrationsPage() {
                     </Button>
                   </div>
                 </div>
+                  </>
+                )}
               </article>
             );
           })}
+          <Pagination
+            page={pagination.page}
+            pageCount={pagination.pageCount}
+            totalItems={registrations.length}
+            onPageChange={pagination.setPage}
+          />
         </section>
       )}
     </div>

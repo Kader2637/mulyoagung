@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/input";
 import { SafeImage } from "@/components/ui/safe-image";
 import { formatDate } from "@/lib/utils";
+import { Pagination, usePagination } from "@/components/ui/pagination";
+import { ImageUploadField } from "@/components/admin/image-upload-field";
 
 interface ComplaintRow {
   id: string;
@@ -25,6 +27,7 @@ interface ComplaintRow {
     id: string;
     status: string;
     note: string;
+    photoUrl: string | null;
     createdAt: string;
     updatedBy: { name: string } | null;
   }[];
@@ -37,6 +40,7 @@ export default function AdminPengaduanPage() {
   const [selected, setSelected] = useState<ComplaintRow | null>(null);
   const [status, setStatus] = useState("DIPROSES");
   const [note, setNote] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
   const [saving, setSaving] = useState(false);
 
   async function loadData() {
@@ -60,12 +64,16 @@ export default function AdminPengaduanPage() {
   async function handleUpdate(e: React.FormEvent) {
     e.preventDefault();
     if (!selected) return;
+    if (status === "DITOLAK" && note.trim().length < 5) {
+      toast.error("Alasan penolakan minimal 5 karakter");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch(`/api/admin/complaints/${selected.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, note }),
+        body: JSON.stringify({ status, note, photoUrl: photoUrl || null }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -74,6 +82,7 @@ export default function AdminPengaduanPage() {
       }
       toast.success(`Tiket ${selected.ticketNumber} diperbarui ke ${status}`);
       setNote("");
+      setPhotoUrl("");
       setSelected(data.complaint);
       await loadData();
     } finally {
@@ -85,6 +94,7 @@ export default function AdminPengaduanPage() {
     filter === "ALL"
       ? complaints
       : complaints.filter((c) => c.status === filter);
+  const { page, pageCount, pageItems, setPage } = usePagination(filtered);
 
   return (
     <div className="space-y-6">
@@ -126,47 +136,56 @@ export default function AdminPengaduanPage() {
               Tidak ada laporan pada filter ini.
             </div>
           ) : (
-            filtered.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => {
-                  setSelected(c);
-                  setStatus(c.status);
-                }}
-                className={`w-full text-left rounded-2xl border p-4 transition-all cursor-pointer ${
-                  selected?.id === c.id
-                    ? "border-[#176B45] bg-[#EAF5EF]/50"
-                    : "border-[#E6ECE7] bg-white hover:border-[#176B45]/40"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-mono text-xs font-bold text-[#176B45]">
-                    {c.ticketNumber}
-                  </span>
-                  <Badge
-                    variant={
-                      c.status === "SELESAI"
-                        ? "success"
-                        : c.status === "DIPROSES"
-                        ? "info"
-                        : c.status === "DITOLAK"
-                        ? "destructive"
-                        : "warning"
-                    }
-                  >
-                    {c.status}
-                  </Badge>
-                </div>
-                <h3 className="font-semibold text-sm text-[#1B2921]">
-                  {c.title}
-                </h3>
-                <p className="text-xs text-[#7B887F] mt-1">
-                  {c.category.name} • {c.reporterName} •{" "}
-                  {formatDate(c.createdAt)}
-                </p>
-              </button>
-            ))
+            <>
+              {pageItems.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    setSelected(c);
+                    setStatus(c.status);
+                    setPhotoUrl("");
+                  }}
+                  className={`w-full text-left rounded-2xl border p-4 transition-all cursor-pointer ${
+                    selected?.id === c.id
+                      ? "border-[#176B45] bg-[#EAF5EF]/50"
+                      : "border-[#E6ECE7] bg-white hover:border-[#176B45]/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="font-mono text-xs font-bold text-[#176B45]">
+                      {c.ticketNumber}
+                    </span>
+                    <Badge
+                      variant={
+                        c.status === "SELESAI"
+                          ? "success"
+                          : c.status === "DIPROSES"
+                          ? "info"
+                          : c.status === "DITOLAK"
+                          ? "destructive"
+                          : "warning"
+                      }
+                    >
+                      {c.status}
+                    </Badge>
+                  </div>
+                  <h3 className="font-semibold text-sm text-[#1B2921]">
+                    {c.title}
+                  </h3>
+                  <p className="text-xs text-[#7B887F] mt-1">
+                    {c.category.name} • {c.reporterName} •{" "}
+                    {formatDate(c.createdAt)}
+                  </p>
+                </button>
+              ))}
+              <Pagination
+                page={page}
+                pageCount={pageCount}
+                totalItems={filtered.length}
+                onPageChange={setPage}
+              />
+            </>
           )}
         </div>
 
@@ -213,6 +232,28 @@ export default function AdminPengaduanPage() {
                 </div>
               )}
 
+              {selected.updates.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-bold text-[#1B2921]">Riwayat tindak lanjut</h3>
+                  {selected.updates.map((update) => (
+                    <div key={update.id} className="space-y-2 rounded-xl border border-[#E6ECE7] p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <Badge>{update.status}</Badge>
+                        <span className="text-xs text-[#7B887F]">{formatDate(update.createdAt, true)}</span>
+                      </div>
+                      <p className="text-sm text-[#526158]">{update.note}</p>
+                      {update.photoUrl && (
+                        <SafeImage
+                          src={update.photoUrl}
+                          alt="Foto bukti tindak lanjut"
+                          className="h-36 w-full rounded-lg object-cover"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               <form
                 onSubmit={handleUpdate}
                 className="space-y-3 rounded-xl border border-[#E6ECE7] bg-[#F8FAF7] p-4"
@@ -236,6 +277,11 @@ export default function AdminPengaduanPage() {
                   placeholder="Tulis catatan tindak lanjut yang akan dilihat warga saat melacak tiket..."
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
+                />
+                <ImageUploadField
+                  label="Foto bukti tindak lanjut (opsional)"
+                  value={photoUrl}
+                  onChange={setPhotoUrl}
                 />
                 <Button type="submit" size="sm" disabled={saving}>
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}

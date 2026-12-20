@@ -33,6 +33,7 @@ export async function PATCH(
         create: {
           status: parsed.data.status,
           note: parsed.data.note,
+          photoUrl: parsed.data.photoUrl || null,
           updatedById: session.userId,
         },
       },

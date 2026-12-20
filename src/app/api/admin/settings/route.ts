@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminFeatureSession, requireFeatureSession } from "@/lib/auth";
+import { contentUrlSchema } from "@/lib/validations";
 import { z } from "zod";
 
 const profileSchema = z.object({
@@ -17,6 +18,7 @@ const profileSchema = z.object({
   email: z.string().email(),
   phone: z.string().min(5),
   whatsapp: z.string().optional().nullable(),
+  heroVideoUrl: contentUrlSchema,
   latitude: z.number(),
   longitude: z.number(),
   isDemoData: z.boolean(),
@@ -49,12 +51,16 @@ export async function PATCH(request: Request) {
   }
 
   const existing = await prisma.villageProfile.findFirst();
+  const profileData = {
+    ...parsed.data,
+    heroVideoUrl: parsed.data.heroVideoUrl || null,
+  };
   const profile = existing
     ? await prisma.villageProfile.update({
         where: { id: existing.id },
-        data: parsed.data,
+        data: profileData,
       })
-    : await prisma.villageProfile.create({ data: parsed.data });
+    : await prisma.villageProfile.create({ data: profileData });
 
   await prisma.activityLog.create({
     data: {

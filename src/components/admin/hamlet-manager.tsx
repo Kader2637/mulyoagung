@@ -23,6 +23,7 @@ type HamletData = {
   slug: string;
   description: string;
   coverImageUrl: string | null;
+  websiteUrl: string | null;
   headName: string | null;
   address: string | null;
   location: string | null;
@@ -85,6 +86,7 @@ const FIELDS: Record<ContentResource, Field[]> = {
     { key: "title", label: "Nama kegiatan", required: true },
     { key: "category", label: "Kategori", required: true },
     { key: "description", label: "Deskripsi", type: "textarea", required: true },
+    { key: "imageUrl", label: "Foto kegiatan" },
     { key: "location", label: "Lokasi", required: true },
     { key: "eventDate", label: "Tanggal", type: "date", required: true },
     { key: "startTime", label: "Waktu mulai", required: true },
@@ -98,7 +100,7 @@ const DEFAULT_FORMS: Record<ContentResource, Record<string, FormValue>> = {
   gallery: { title: "", caption: "", imageUrl: "", isPublished: false },
   news: { title: "", category: "Berita Dusun", excerpt: "", content: "", imageUrl: "", isPublished: false },
   potentials: { title: "", category: "Potensi Lokal", summary: "", description: "", location: "", imageUrl: "", isPublished: false },
-  agendas: { title: "", category: "Kegiatan Masyarakat", description: "", location: "", eventDate: "", startTime: "", endTime: "", isPublished: false },
+  agendas: { title: "", category: "Kegiatan Masyarakat", description: "", imageUrl: "", location: "", eventDate: "", startTime: "", endTime: "", isPublished: false },
 };
 
 const PROFILE_FIELDS: Field[] = [
@@ -112,6 +114,7 @@ const PROFILE_FIELDS: Field[] = [
   { key: "latitude", label: "Latitude", type: "number" },
   { key: "longitude", label: "Longitude", type: "number" },
   { key: "coverImageUrl", label: "URL/path foto cover" },
+  { key: "websiteUrl", label: "Website resmi (opsional)" },
   { key: "description", label: "Profil dan deskripsi", type: "textarea", required: true },
   { key: "isPublished", label: "Tampilkan halaman dusun di website publik", type: "checkbox" },
   { key: "isDemoData", label: "Tandai sebagai data demo", type: "checkbox" },
@@ -129,6 +132,7 @@ function getEmptyProfile(): Record<string, FormValue> {
     latitude: "",
     longitude: "",
     coverImageUrl: "",
+    websiteUrl: "",
     description: "",
     isPublished: false,
   };
@@ -146,6 +150,7 @@ function toProfileForm(hamlet: HamletData) {
     latitude: hamlet.latitude === null ? "" : String(hamlet.latitude),
     longitude: hamlet.longitude === null ? "" : String(hamlet.longitude),
     coverImageUrl: hamlet.coverImageUrl || "",
+    websiteUrl: hamlet.websiteUrl || "",
     description: hamlet.description,
     isPublished: hamlet.isPublished,
     isDemoData: hamlet.isDemoData,
@@ -387,7 +392,12 @@ export function HamletManager({
 
       {activeTab === "profile" ? (
         <section className="space-y-5 rounded-2xl border border-[#E6ECE7] bg-white p-5 sm:p-7">
-          {hamlet.coverImageUrl && <SafeImage src={hamlet.coverImageUrl} alt={`Cover ${hamlet.name}`} className="h-56 w-full rounded-xl" />}
+          <SafeImage
+            src={hamlet.coverImageUrl || "/images/hero-profil.jpg"}
+            alt={`Cover ${hamlet.name}`}
+            className="h-56 w-full rounded-xl object-cover"
+            fallbackLabel={hamlet.name}
+          />
           {hamlet.isDemoData && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Data dusun ini ditandai sebagai data demo. Verifikasi seluruh informasi sebelum menggantinya dengan data resmi.</p>}
           <div className="grid gap-4 sm:grid-cols-2">
             {PROFILE_FIELDS.filter((field) => field.type !== "checkbox" && field.key !== "coverImageUrl").map((field) => (

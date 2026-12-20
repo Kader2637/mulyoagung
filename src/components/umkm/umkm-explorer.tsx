@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { SafeImage } from "@/components/ui/safe-image";
 import { formatWhatsAppLink } from "@/lib/utils";
+import { Pagination, usePagination } from "@/components/ui/pagination";
 
 interface UmkmItem {
   id: string;
@@ -47,6 +48,7 @@ export function UmkmExplorer({
       return matchCat && matchSearch;
     });
   }, [umkms, search, selectedCategory]);
+  const pagination = usePagination(filtered);
 
   return (
     <div className="space-y-8">
@@ -123,7 +125,7 @@ export function UmkmExplorer({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((item) => (
+          {pagination.pageItems.map((item) => (
             <div
               key={item.id}
               className="group flex flex-col overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white transition-all hover:border-[#176B45]/40 hover:shadow-md"
@@ -208,6 +210,14 @@ export function UmkmExplorer({
               </div>
             </div>
           ))}
+          <div className="col-span-full">
+            <Pagination
+              page={pagination.page}
+              pageCount={pagination.pageCount}
+              totalItems={filtered.length}
+              onPageChange={pagination.setPage}
+            />
+          </div>
         </div>
       )}
     </div>

@@ -6,7 +6,7 @@ import { ImagePlus, Loader2, Upload, X } from "lucide-react";
 import { Input, Label } from "@/components/ui/input";
 import { SafeImage } from "@/components/ui/safe-image";
 
-const MAX_FILE_SIZE = 4 * 1024 * 1024;
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 export function ImageUploadField({
   label = "Foto / Gambar",
@@ -26,7 +26,7 @@ export function ImageUploadField({
     e.currentTarget.value = "";
     if (!file) return;
     if (file.size > MAX_FILE_SIZE) {
-      toast.error("Ukuran gambar maksimal 4 MB");
+      toast.error("Ukuran gambar sebelum kompresi maksimal 25 MB");
       return;
     }
 
@@ -42,8 +42,8 @@ export function ImageUploadField({
       }
       onChange(data.url);
       toast.success("Gambar berhasil diunggah");
-    } catch {
-      toast.error("Gagal mengunggah gambar");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal mengunggah gambar");
     } finally {
       setUploading(false);
     }
@@ -53,37 +53,51 @@ export function ImageUploadField({
     <div className="space-y-2">
       <Label>{label}</Label>
       {allowUrl ? (
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Input
-            placeholder="/images/... atau unggah file"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-          />
-          <label className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#E6ECE7] bg-[#F8FAF7] px-4 text-xs font-semibold text-[#176B45] hover:bg-[#EAF5EF]">
-            {uploading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Upload className="h-4 w-4" />
-            )}
-            Unggah
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-              onChange={handleFile}
-              disabled={uploading}
+        <div className="space-y-3">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              placeholder="/images/... atau unggah file"
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
             />
-          </label>
-          {value && (
-            <button
-              type="button"
-              onClick={() => onChange("")}
-              className="inline-flex h-11 items-center justify-center rounded-xl border border-red-200 bg-red-50 px-3 text-red-600 hover:bg-red-100"
-              aria-label="Hapus gambar"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
+            <label className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#E6ECE7] bg-[#F8FAF7] px-4 text-xs font-semibold text-[#176B45] hover:bg-[#EAF5EF]">
+              {uploading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Upload className="h-4 w-4" />
+              )}
+              Unggah
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={handleFile}
+                disabled={uploading}
+              />
+            </label>
+            {value && (
+              <button
+                type="button"
+                onClick={() => onChange("")}
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-red-200 bg-red-50 px-3 text-red-600 hover:bg-red-100"
+                aria-label="Hapus gambar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <div className="overflow-hidden rounded-xl border border-[#E6ECE7] bg-[#F8FAF7]">
+            <SafeImage
+              key={value}
+              src={value || undefined}
+              alt={`Pratinjau ${label}`}
+              className="aspect-[16/9] w-full object-cover"
+              fallbackLabel={value ? undefined : "Pratinjau gambar"}
+            />
+          </div>
+          <p className="text-xs text-[#7B887F]">
+            Gambar dikompres dan dikonversi ke WebP di server (maks. 1920 px, 4 MB hasil).
+          </p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -158,7 +172,7 @@ export function ImageUploadField({
             )}
           </div>
           <p className="text-xs text-[#7B887F]">
-            JPG, PNG, atau WEBP · Maksimal 4 MB
+            JPG, PNG, atau WEBP · Maksimal 25 MB sebelum kompresi
           </p>
         </div>
       )}
